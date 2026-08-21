@@ -127,6 +127,32 @@ con số đó là bằng chứng trực tiếp cho luận điểm "đừng nhờ
 
 ---
 
+### Thí nghiệm phụ E1 — tách từ tiếng Việt (chạy cục bộ, **$0**)
+
+Tiếng Việt đặt dấu cách giữa **âm tiết**, không giữa **từ**: `"hoạt động"` là một từ
+viết bằng hai âm tiết. Cắt bằng `split()` là làm việc ở mức âm tiết, và âm tiết đơn
+lẻ (`"hoạt"`, `"động"`, `"cơ"`, `"sở"`) nhập nhằng cao nên làm loãng trọng số BM25.
+
+| | |
+|---|---|
+| Biến duy nhất đổi | cách tách token đưa vào BM25 |
+| `E1-syl` | âm tiết — `str.split()` (mặc định của v1) |
+| `E1-word` | từ — `underthesea.word_tokenize` |
+| Đo | **R@5** trên cùng 300 câu hỏi |
+| Chi phí | **$0** — truy hồi chạy cục bộ, không gọi LLM |
+| Tốc độ đã đo | 0.3 ms/câu → toàn kho ~1 phút |
+
+**Giả thuyết E1:** `R@5(word) > R@5(syl)`. Bác bỏ nếu chênh lệch < 2 × nhiễu.
+
+Đã kiểm tay trước khi đăng ký, `underthesea` cài được và tách đúng:
+`"quy định về hoạt động đấu giá tài sản"` → `quy định · về · hoạt động · đấu giá ·
+tài sản`. **Không hoàn hảo** — `"an ninh mạng"` bị tách thành `an ninh` + `mạng`.
+Ghi nhận, không giấu.
+
+**E1 không được đổi giữa các arm A/B/C.** Chọn một cấu hình cho thí nghiệm chính,
+ghi vào manifest, và E1 chạy riêng như một phép đo độc lập. Đổi truy hồi giữa chừng
+là hỏng phép so.
+
 ## 4. Chỉ số
 
 | Ký hiệu | Định nghĩa |
@@ -216,6 +242,32 @@ trở thành tất định và gần như miễn phí.* Con số của bài gố
 **mốc tham chiếu, không phải đối thủ trực tiếp**.
 
 ---
+
+### Mở rộng có điều kiện E2 — "model mạnh hơn có tự hết lỗi này không?"
+
+Đây là phản biện hiển nhiên nhất với cả đề tài: *nếu model tốt lên thì DG về 0, và
+cổng thành thừa.* Phải trả lời bằng số, không bằng ý kiến. **Điều kiện kích hoạt và
+luật quyết định được chốt tại đây, trước khi có bất kỳ dữ liệu nào:**
+
+> **Nếu** `DG(exact, flash-lite) > 2 × nhiễu` → chạy lại **đúng 300 câu đó** trên
+> `gemini-2.5-flash` và `gemini-2.5-pro`, chỉ đổi `$env:AUDITOR_MODEL`.
+
+Kết quả có ba khả năng, và **cả ba đều là kết luận dùng được**:
+
+| DG theo bậc model | Kết luận phải viết |
+|---|---|
+| giảm mạnh, về ~0 ở `pro` | Đây là vấn đề **năng lực model**, sẽ tự hết theo thời gian. Cổng vẫn giữ giá trị **phát hiện** (chứng minh tỉ lệ = 0) nhưng mất giá trị **sửa chữa**. Phải nói thẳng như thế. |
+| giảm nhưng còn tồn tại | Cổng có giá trị ở đúng bậc model mà doanh nghiệp trả nổi. Kèm bảng `$/audit`. |
+| không giảm, hoặc tăng | Đây là vấn đề **cơ chế**, không phải năng lực. Trùng phát hiện của bài gốc: model fine-tune theo miền có DG **cao nhất, tới 86.7%**. |
+
+**Nếu điều kiện kích hoạt không đạt** (DG quá thấp ngay từ `flash-lite`) thì E2 không
+chạy, và kết luận đăng ký trước là: *"trên ngữ liệu và lớp câu hỏi này, deceptive
+grounding không phải hiện tượng đáng kể"* — báo cáo đúng như vậy, không đi tìm ngữ
+liệu khác cho tới khi ra số đẹp.
+
+Ngân sách E2 ước tính theo giá đã đo ở X5 (`$0.08 / $0.26 / $1.59` mỗi lần chạy 13
+mục) — tính lại theo 300 câu trước khi chạy, và **nằm ngoài trần $12** của thí nghiệm
+chính; cần một trần riêng, quyết định khi kích hoạt.
 
 ## 6. Luật nhiễu — sửa đúng lỗ hổng của X6
 
