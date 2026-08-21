@@ -136,9 +136,23 @@ con số đó là bằng chứng trực tiếp cho luận điểm "đừng nhờ
 | **WA** | đúng số hiệu, sai số Điều |
 | **CIT** | trích dẫn đúng cả hai |
 | **R@5** | passage vàng có nằm trong top-5 truy hồi không |
+| **FB** | **chặn nhầm** — câu trả lời trích dẫn ĐÚNG nhưng bị cổng từ chối |
 
 **R@5 là chỉ số tách nguyên nhân.** Nó tách *lỗi truy hồi* khỏi *lỗi quy kết* —
 đúng phép phân rã "model → recall, harness → precision" đã dùng ở X5/X6.
+
+**FB là chỉ số đo cái GIÁ của cổng, và nó bắt buộc phải có.** Một cổng chặn được
+mọi thứ xấu nhưng cũng chặn cả thứ tốt thì không dùng được. Hai nguồn chặn nhầm đã
+lường trước:
+
+1. **G2 (nguyên văn)** — model diễn đạt lại thay vì trích nguyên văn, tuy nội dung
+   vẫn đúng.
+2. **G3 (đúng thực thể)** — câu trả lời dẫn một văn bản **khác nhưng cũng đúng**
+   (luật sửa đổi, hoặc điều khoản dẫn chiếu chéo). Đây là ca khó nhất và phải soát tay
+   một mẫu để biết tỉ lệ thật.
+
+`FB` phải được báo cáo **cạnh** mọi con số về lợi ích của cổng. Nêu lợi mà giấu hại
+là gian lận trong báo cáo đánh giá.
 
 ---
 
