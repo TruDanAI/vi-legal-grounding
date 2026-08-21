@@ -127,6 +127,50 @@ con số đó là bằng chứng trực tiếp cho luận điểm "đừng nhờ
 
 ---
 
+### Tầng 2 — 30 câu hỏi thật, và **ranh giới của phương pháp**
+
+Tầng 1 nêu thẳng số hiệu văn bản trong câu hỏi. Người dùng thật **không hỏi như thế**:
+
+> *"Tôi cho người quen vay tiền thì được phép lấy lãi tối đa bao nhiêu?"*
+
+Không có số hiệu, không có số Điều. Và đây là hệ quả **không né được**:
+
+> **G3 không áp dụng được cho Tầng 2.** G3 so số hiệu được dẫn với số hiệu **nêu
+> trong câu hỏi**. Câu hỏi không nêu gì thì không có gì để so.
+
+**Đó không phải lỗi thiết kế — đó là phát hiện, và là đóng góp thứ hai của luận văn:**
+
+> Kiểm quy kết thực thể **chỉ tất định được khi thực thể đã được nêu rõ**. Khi người
+> dùng hỏi tự nhiên, thực thể phải được **suy ra** trước — và bước suy ra đó không
+> tất định được. Đây chính là "bước giải thực thể" mà bài gốc vấp phải ở miền y sinh,
+> nơi tên thuốc có đồng nghĩa và tên thương mại.
+
+Nên phép phân rã đúng cho một hệ thật là **hai bước**, và mỗi bước đo riêng:
+
+| Bước | Bản chất | Đo bằng |
+|---|---|---|
+| 1. Giải thực thể — *câu hỏi này về văn bản nào?* | **xác suất** | độ chính xác chọn đúng văn bản |
+| 2. Kiểm quy kết — *có dẫn đúng văn bản đó không?* | **tất định** | G3 |
+
+Tầng 1 đo bước 2 khi bước 1 đã cho sẵn. Tầng 2 đo **cả hai bước cùng lúc**, nên chỉ
+số của nó không so trực tiếp với Tầng 1 được — và **không được so**.
+
+| | |
+|---|---|
+| Số câu | **30** |
+| Miền | hôn nhân, dân sự, thừa kế, đất đai, tiêu dùng, giao thông, giáo dục, hợp tác xã, y tế |
+| Vàng | khoá `(số hiệu, Điều)` **có thật trong kho đóng băng**, kiểm bằng `--selfcheck` |
+| Trạng thái hiệu lực | **30/30 là `CHL`** — còn hiệu lực |
+| Cổng áp dụng được | **G1, G2, G4** (G3 không) |
+| Câu có văn bản khác cũng hợp lý | **7/30**, đánh dấu `ambiguous: true`, báo cáo riêng |
+
+**Khai báo trung thực về nguồn gốc bộ câu hỏi — bắt buộc ghi trong luận văn:**
+bộ 30 câu này **do trợ lý AI soạn** rồi **đối chiếu máy** với kho đóng băng. Đáp án
+vàng **không do AI phán xử** — nó là một khoá có thật, và `build_tier2.py --review`
+in ra **nguyên văn Điều vàng** để soát tay trong khoảng 30 phút. Tác giả phải chạy
+lệnh đó, soát đủ 30 câu, và ghi lại đã sửa/bỏ câu nào. **Chưa soát thì Tầng 2 chưa
+được dùng để kết luận.**
+
 ### Thí nghiệm phụ E1 — tách từ tiếng Việt (chạy cục bộ, **$0**)
 
 Tiếng Việt đặt dấu cách giữa **âm tiết**, không giữa **từ**: `"hoạt động"` là một từ
