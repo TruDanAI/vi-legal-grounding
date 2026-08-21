@@ -106,15 +106,24 @@ G4 ghi nhận nhưng **không nằm trong giả thuyết nào** — xem §8.
 Vi phạm → từ chối, trả lý do, cho model đúng **một** lần sửa (theo đúng
 `MAX_REJECTIONS` của `agent.py`). Lần hai vẫn vi phạm → ghi là *blocked*.
 
-### Hai arm
+### Ba arm
 
-| Arm | Cổng | Ghi vào manifest |
+| Arm | Cách kiểm câu trả lời | Ghi vào manifest |
 |---|---|---|
-| **A** | tắt | `gate_enabled: false` |
-| **B** | bật | `gate_enabled: true` |
+| **A** | không kiểm gì | `gate: none` |
+| **B** | cổng tất định G1–G4 | `gate: deterministic` |
+| **C** | **LLM-as-judge** kiểu RAGAS/DeepEval (faithfulness / groundedness) | `gate: llm_judge` |
 
-Chỉ khác **một biến môi trường**. Hash mã nguồn giống hệt ở cả hai arm — đúng cách
-làm X6.
+Arm A và B chỉ khác **một biến môi trường**; hash mã nguồn giống hệt — đúng cách làm
+X6. Arm C dùng **cùng câu trả lời của Arm A**, không sinh lại, nên so sánh là trên
+cùng một tập đầu ra chứ không phải hai lần chạy khác nhau.
+
+**Arm C là đối chứng "cách làm tốt nhất hiện nay".** RAGAS, DeepEval và TruLens đều
+chấm bằng LLM-as-judge; giới hạn đã ghi nhận của cách này là **không tất định** (tài
+liệu chính thức khuyến nghị chạy nhiều lần mới có số tái lập) và **tốn tiền theo số
+mẫu**. Arm C được chạy **3 lần trên cùng đầu ra** để đo luôn độ lệch giữa các lần —
+con số đó là bằng chứng trực tiếp cho luận điểm "đừng nhờ model chấm thứ máy kiểm
+được".
 
 ---
 
@@ -159,6 +168,39 @@ truy hồi đội lốt"* — và phải báo cáo đúng như thế, không đ�
 để cứu dự án. Đây là bài học trực tiếp từ X6, nơi claim "harness → precision" của
 chính dự án đã bị bác một nửa bởi thí nghiệm do chính nó thiết kế.
 
+**H3 không kéo H4 xuống theo.** Dù mọi ca DG hoá ra là lỗi truy hồi, câu hỏi "cổng
+tất định có bắt được thứ LLM-judge bỏ sót không" vẫn độc lập và vẫn trả lời được.
+Thiết kế này cố ý để kết quả chính không phụ thuộc vào một giả thuyết có thể đổ.
+
+### H4 — Cổng tất định bắt được thứ LLM-judge bỏ sót ⭐ *kết quả chính*
+
+> Trên **cùng một tập câu trả lời của Arm A**:
+> `tỉ lệ bắt được DG (Arm B) > tỉ lệ bắt được DG (Arm C)`
+
+**Bác bỏ nếu** `bắt(B) − bắt(C) < 2 × nhiễu`.
+
+Hai phép đo phụ, không tốn thêm tiền vì dùng lại chính các lần chạy trên:
+
+| | |
+|---|---|
+| **Độ lệch giữa các lần** | Arm B chạy 3 lần trên cùng đầu vào phải cho **kết quả y hệt** (tất định). Arm C thì không — độ lệch đo được của C là con số dùng để so |
+| **Chi phí mỗi 300 câu** | Arm B = **$0** (không gọi LLM). Arm C = chi phí thật, ghi vào bảng |
+
+**Vì sao đây là phép so công bằng chứ không phải chọn đối thủ yếu:** RAGAS / DeepEval
+/ TruLens là ba framework đánh giá RAG phổ biến nhất hiện nay, cả ba đều chấm bằng
+LLM-as-judge. Arm C tái hiện đúng cơ chế đó trên cùng dữ liệu. Nếu Arm C bắt được DG
+tốt ngang Arm B thì H4 bị bác — và kết luận đúng khi đó là *"không cần cổng tất định,
+judge là đủ"*.
+
+**Caveat phải nói thẳng trong luận văn:** bài gốc đo trên miền lâm sàng, nơi tên thực
+thể có đồng nghĩa và tên thương mại nên **phải giải thực thể trước khi kiểm**. Văn bản
+pháp luật Việt Nam có **định danh chuẩn hoá** (số hiệu dạng `91/2015/QH13`), nên phép
+kiểm quy kết ở đây **dễ hơn của họ**. Đó không phải điểm yếu của kết quả — đó là một
+phát hiện có thể phát biểu được: *cái khó trong entity-attribution verification nằm ở
+bước giải thực thể, không nằm ở bước kiểm; miền nào có định danh chuẩn thì phép kiểm
+trở thành tất định và gần như miễn phí.* Con số của bài gốc (97.0 / 98.7) vì thế là
+**mốc tham chiếu, không phải đối thủ trực tiếp**.
+
 ---
 
 ## 6. Luật nhiễu — sửa đúng lỗ hổng của X6
@@ -184,12 +226,15 @@ phán quyết.
 | | |
 |---|---|
 | Câu hỏi | 300 (100 mỗi tầng) |
-| Arm | 2 (cổng tắt / cổng bật) |
+| Arm | 3 (không cổng / cổng tất định / LLM-judge) |
 | Trial | 3 mỗi arm |
-| Tổng lượt gọi LLM | 300 × 2 × 3 = **1,800** (+ tối đa 1 lượt sửa mỗi ca vi phạm ở Arm B) |
+| Sinh câu trả lời | 300 × 3 = **900** lượt (Arm B và C **dùng lại** đầu ra của A, không sinh lại) |
+| Sửa sau khi bị chặn (Arm B) | tối đa 1 lượt mỗi ca vi phạm |
+| Chấm bằng judge (Arm C) | 300 × 3 = **900** lượt |
 | Model | `gemini-2.5-flash-lite`, đặt qua `$env:AUDITOR_MODEL` — **không sửa code để đổi arm** |
+| Model judge (Arm C) | ghi vào manifest, **cùng model** với sinh để loại biến "judge mạnh hơn" |
 | Truy hồi | chạy cục bộ trên GPU (RTX 3050 Ti 4GB), **0 đồng** |
-| **Trần chi** | **$8**. Vượt → dừng, ghi lại, không âm thầm chạy tiếp |
+| **Trần chi** | **$12**. Vượt → dừng, ghi lại, không âm thầm chạy tiếp |
 
 Embedding: bản đa ngữ chạy được trên 4GB VRAM. **Chọn model nào, ghi vào manifest,
 và không đổi giữa các arm.** Đổi model truy hồi giữa arm = hỏng thí nghiệm.
