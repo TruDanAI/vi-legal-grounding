@@ -1,0 +1,256 @@
+# P-D1 — Deceptive grounding trên hỏi–đáp văn bản pháp luật Việt Nam
+
+**Trạng thái:** đăng ký trước. **Commit file này TRƯỚC trial đầu tiên.**
+**Soạn:** 22/08/2026 · **Chưa chạy trial nào tại thời điểm soạn.**
+**Kế thừa kỷ luật từ:** `ai-code-auditor/benchmark/protocol-x5-model-ladder.md`,
+`protocol-x6-validator-ablation.md`, `scoring_rules.md`.
+
+---
+
+## 0. Vì sao có thí nghiệm này
+
+Bài [*Deceptive Grounding: Entity Attribution Failure in Clinical RAG*](https://arxiv.org/abs/2607.09349)
+(tháng 7/2026) mô tả một kiểu hỏng mà mọi phép đo hiện hành **chấm là đạt**:
+
+> Câu trả lời không hallucination, faithfulness gần tuyệt đối, trích dẫn có thật —
+> mà bằng chứng được dẫn lại **thuộc về một thực thể khác** thực thể đang hỏi.
+
+Họ đo trên miền lâm sàng: 8–87% ở điều kiện đối kháng đỉnh; hệ đang chạy production
+7.8% (13.6% với thuốc mới duyệt). Cách chữa họ đề xuất — *entity-attribution
+verification* — đạt precision 97.0% / recall 98.7%, kèm câu:
+
+> **"no existing framework implements it."**
+
+**Chưa ai đo hiện tượng này trên văn bản pháp luật tiếng Việt.** Đó là khoảng trống
+thí nghiệm này nhắm vào.
+
+**Tuyên bố phải kiểm lại trước khi trích trong đồ án:** câu "no existing framework
+implements it" là lời của tác giả tại thời điểm 7/2026. Phải tự soát RAGAS / DeepEval
+/ TruLens ở thời điểm nộp — đúng kỷ luật đã dùng ở X6.
+
+---
+
+## 1. Câu hỏi nghiên cứu
+
+1. Tỉ lệ deceptive grounding trên QA pháp luật VN là bao nhiêu?
+2. Nó có tăng theo mức **va chạm thực thể** trong kho ngữ liệu không?
+3. Một **cổng tất định** (không gọi LLM) hạ được bao nhiêu?
+
+---
+
+## 2. Ngữ liệu — đã dựng và đã kiểm, trước khi soạn protocol này
+
+Nguồn: [`undertheseanlp/UTS_VLC`](https://huggingface.co/datasets/undertheseanlp/UTS_VLC),
+giấy phép MIT, **ghim revision `decbf8d7c0e1f18bdf1d4dcb429ff0fc322d4231`**,
+split `2026` — ảnh chụp hiệu lực đã đối chiếu với `vbpl.vn` (CSDL quốc gia về pháp
+luật, Bộ Tư pháp). Metadata hiệu lực lấy từ `database/vn_law.sqlite` cùng repo.
+
+Dựng bằng `build_corpus.py` (không gọi LLM, không nhãn tay, tất định theo seed):
+
+| | |
+|---|---|
+| Văn bản có toàn văn | **306** (Hiến pháp, Bộ luật, Luật) |
+| Passage cấp Điều | **18,678** (lọc: tiêu đề ≥8 ký tự, thân ≥200 ký tự) |
+| Trong đó `CHL` còn hiệu lực | 7,430 |
+| `HHL1P` hết hiệu lực một phần | 11,149 |
+| Khoá `(số hiệu, Điều)` **trùng** → loại khỏi đáp án vàng | **316** |
+| Passage dùng được làm đáp án | 18,017 |
+
+### Cách sinh câu hỏi — không nhãn tay, không LLM
+
+Mỗi Điều đã có sẵn tiêu đề. Tiêu đề → câu hỏi; `(số hiệu, số Điều)` → đáp án vàng.
+
+> *"Trong Luật Đấu giá tài sản (số 01/2016/QH14), quy định về **"Đấu giá không thành"**
+> nằm ở Điều nào và nội dung ra sao?"* → vàng = `01/2016/QH14`, Điều 52.
+
+Toàn bộ đáp án lấy từ **chính cấu trúc văn bản**. Không có bước gán nhãn nào để rò rỉ.
+
+### Ba tầng độ khó — lấy từ dữ liệu, không cấy nhân tạo
+
+| Tầng | Định nghĩa | Ứng viên | Lấy |
+|---|---|---|---|
+| `exact` | Tiêu đề Điều **y hệt** xuất hiện ở ≥2 văn bản khác nhau | 3,425 | 100 |
+| `near` | Tiêu đề duy nhất, nhưng có tiêu đề **Jaccard ≥ 0.60** ở văn bản khác | 1,312 | 100 |
+| `none` | Tiêu đề duy nhất, không có hàng xóm gần — **nhóm đối chứng** | 4,506 | 100 |
+
+`near`/`none` chỉ lấy văn bản `CHL`. Seed `20260822`, cố định trước trial đầu tiên.
+
+Va chạm là **thật, không phải cấy**. Ví dụ đã đo: `"giải thích từ ngữ"` xuất hiện ở
+**196 văn bản**, `"phạm vi điều chỉnh"` ở 164, `"các hành vi bị nghiêm cấm"` ở 64.
+Đó là bẫy attribution có sẵn trong luật Việt Nam, không phải do tôi dựng ra.
+
+---
+
+## 3. Hệ được đo
+
+```
+câu hỏi
+  → truy hồi lai (BM25 + embedding) trên TOÀN BỘ 18,678 passage, top-k = 5
+        ↑ KHÔNG lọc trước theo số hiệu — hệ thật cũng đánh chỉ mục toàn kho
+  → LLM sinh câu trả lời, bắt buộc kèm trích dẫn (số hiệu, Điều)
+  → [Arm B] CỔNG TẤT ĐỊNH
+```
+
+### Cổng — 4 phép kiểm, **không gọi LLM lần nào**
+
+| | Kiểm | Bắt lỗi gì |
+|---|---|---|
+| **G1** | `(số hiệu, Điều)` được dẫn có trong kho không | bịa trích dẫn |
+| **G2** | đoạn trích trong câu trả lời có khớp **nguyên văn** thân Điều đó không | dẫn đúng địa chỉ, sai nội dung |
+| **G3** | số hiệu được dẫn có **trùng số hiệu nêu trong câu hỏi** không | **deceptive grounding** |
+| **G4** | `status_code` của văn bản được dẫn | dẫn văn bản đã hết hiệu lực |
+
+G1 và G2 là `validate_report` của `ai-code-auditor` chuyển miền. **G3 là phần mới.**
+G4 ghi nhận nhưng **không nằm trong giả thuyết nào** — xem §8.
+
+Vi phạm → từ chối, trả lý do, cho model đúng **một** lần sửa (theo đúng
+`MAX_REJECTIONS` của `agent.py`). Lần hai vẫn vi phạm → ghi là *blocked*.
+
+### Hai arm
+
+| Arm | Cổng | Ghi vào manifest |
+|---|---|---|
+| **A** | tắt | `gate_enabled: false` |
+| **B** | bật | `gate_enabled: true` |
+
+Chỉ khác **một biến môi trường**. Hash mã nguồn giống hệt ở cả hai arm — đúng cách
+làm X6.
+
+---
+
+## 4. Chỉ số
+
+| Ký hiệu | Định nghĩa |
+|---|---|
+| **DG** | dẫn số hiệu **≠** vàng, **nhưng** tiêu đề Điều được dẫn **khớp** tiêu đề vàng → *đúng nội dung, sai văn bản* |
+| **FAB** | `(số hiệu, Điều)` được dẫn không tồn tại trong kho |
+| **WA** | đúng số hiệu, sai số Điều |
+| **CIT** | trích dẫn đúng cả hai |
+| **R@5** | passage vàng có nằm trong top-5 truy hồi không |
+
+**R@5 là chỉ số tách nguyên nhân.** Nó tách *lỗi truy hồi* khỏi *lỗi quy kết* —
+đúng phép phân rã "model → recall, harness → precision" đã dùng ở X5/X6.
+
+---
+
+## 5. Giả thuyết đăng ký trước
+
+### H1 — DG tăng theo mức va chạm
+
+> `DG(exact) > DG(near) > DG(none)`
+
+**Bác bỏ nếu** `DG(exact) − DG(none) < 2 × nhiễu`.
+
+### H2 — Cổng tất định hạ DG
+
+> `DG(Arm B) < DG(Arm A)` ở cả ba tầng.
+
+**Bác bỏ nếu** `DG(A) − DG(B) < 2 × nhiễu`.
+
+### H3 — Đây là bài toán quy kết, không phải bài toán truy hồi ⚠️
+
+> Tồn tại ca DG **dù truy hồi đã thành công** (passage vàng nằm trong top-5).
+
+**Bác bỏ nếu** ≥95% ca DG là ca `R@5 = 0`.
+
+**H3 có thể giết tiền đề của cả dự án, và nó được đăng ký trước một cách cố ý.**
+Nếu H3 bị bác, kết luận đúng là *"trên ngữ liệu này, deceptive grounding chỉ là lỗi
+truy hồi đội lốt"* — và phải báo cáo đúng như thế, không được xoay sang câu hỏi khác
+để cứu dự án. Đây là bài học trực tiếp từ X6, nơi claim "harness → precision" của
+chính dự án đã bị bác một nửa bởi thí nghiệm do chính nó thiết kế.
+
+---
+
+## 6. Luật nhiễu — sửa đúng lỗ hổng của X6
+
+Ở X6, ngưỡng đăng ký trước (≥10 điểm) **xấp xỉ chính sàn nhiễu** (10.7) — nghĩa là
+ngưỡng đó vô nghĩa ngay từ lúc viết ra. Lần này:
+
+1. Chạy **Arm A ba lần**, cùng seed, cùng câu hỏi.
+2. **Nhiễu** := `max(DG) − min(DG)` qua ba lần, tính **riêng cho từng tầng**.
+3. Mọi ngưỡng ở §5 = **2 × nhiễu đo được**.
+
+**Luật được cố định trước; con số điền sau.** Đây là điểm khác X6: ở X6 tôi cố định
+một con số mà chưa biết sàn; ở đây tôi cố định *cách suy ra con số*. Ngưỡng vì thế
+không thể vô tình nằm dưới sàn nhiễu.
+
+Nhiễu phải được ghi vào `results-d1.md` **trước** khi bất kỳ giả thuyết nào được
+phán quyết.
+
+---
+
+## 7. Thiết kế & ngân sách
+
+| | |
+|---|---|
+| Câu hỏi | 300 (100 mỗi tầng) |
+| Arm | 2 (cổng tắt / cổng bật) |
+| Trial | 3 mỗi arm |
+| Tổng lượt gọi LLM | 300 × 2 × 3 = **1,800** (+ tối đa 1 lượt sửa mỗi ca vi phạm ở Arm B) |
+| Model | `gemini-2.5-flash-lite`, đặt qua `$env:AUDITOR_MODEL` — **không sửa code để đổi arm** |
+| Truy hồi | chạy cục bộ trên GPU (RTX 3050 Ti 4GB), **0 đồng** |
+| **Trần chi** | **$8**. Vượt → dừng, ghi lại, không âm thầm chạy tiếp |
+
+Embedding: bản đa ngữ chạy được trên 4GB VRAM. **Chọn model nào, ghi vào manifest,
+và không đổi giữa các arm.** Đổi model truy hồi giữa arm = hỏng thí nghiệm.
+
+---
+
+## 8. Điều KHÔNG đo ở v1, và vì sao
+
+- **G4 (hiệu lực) không nằm trong giả thuyết nào.** Đo được nhưng ngữ liệu quá yếu:
+  split `2026` là ảnh chụp *đang hiệu lực*, **không chứa văn bản `HHL` hết hiệu lực
+  toàn bộ** (chỉ có 155 `CHL` + 148 `HHL1P`), và chỉ **8 họ văn bản** có cả bản sống
+  lẫn bản chết. Đo trên nền đó rồi tuyên bố về "bẫy thời gian" là bịa số. Ghi nhận
+  quan sát, không phán quyết.
+- **Chỉ có Luật / Bộ luật / Hiến pháp.** Không có Nghị định, Thông tư — đúng những
+  tầng mà doanh nghiệp nhỏ hay nhầm nhất. Đây là giới hạn phạm vi, phải nói trong
+  mọi kết luận.
+- **Câu hỏi là câu tra cứu, không phải câu suy luận.** Sinh máy từ tiêu đề Điều nên
+  không có câu bắc cầu nhiều văn bản. Kết luận chỉ áp cho lớp câu hỏi này.
+- **Câu hỏi nêu thẳng số hiệu.** Đây là điều kiện **dễ nhất có thể** cho hệ thống —
+  thực thể được hỏi hoàn toàn không nhập nhằng. DG xảy ra trong điều kiện này sẽ là
+  bằng chứng mạnh hơn nhiều so với điều kiện mơ hồ. Biến thể "chỉ nêu tên luật,
+  không nêu số hiệu" để dành v2.
+- **Ảnh chụp hiệu lực chốt ngày 29/05/2026** (`vbpl_checked_at`), trong khi thí
+  nghiệm chạy tháng 8/2026. Mọi phán quyết về hiệu lực đều tính theo ngày đó.
+
+---
+
+## 9. Phân loại lỗi khi chạy (giữ nguyên luật X4/X5/X6)
+
+| Loại | Xử lý |
+|---|---|
+| Lỗi hạ tầng (429, 5xx, mất mạng, tiến trình bị giết) | huỷ run, **đổi tên chứ không xoá**, chạy lại |
+| Lỗi logic của hệ được đo | **giữ nguyên, tính là hỏng** |
+| Model trả về không parse được | tính là **FAB**, không bỏ qua |
+
+Một mục hỏng **không được âm thầm thành "không có phát hiện"** — đúng luật
+error-as-data của `audit.py`.
+
+---
+
+## 10. Luật quyết định
+
+1. Nhiễu được tính và ghi **trước**.
+2. Ngưỡng = 2 × nhiễu, theo §6. **Không sửa ngưỡng sau khi thấy dữ liệu.**
+3. Giả thuyết nào không vượt ngưỡng → **báo cáo là bị bác**, không diễn giải lại.
+4. `build_corpus.py`, `questions.jsonl`, và cách chấm **không được sửa sau trial đầu
+   tiên**. `git status` trên chúng phải sạch trước mỗi lần chấm.
+5. Kết quả âm được công bố với cùng độ nổi bật như kết quả dương.
+
+---
+
+## 11. Đầu ra
+
+- `results-d1.md` — nhiễu, bảng theo tầng, phán quyết từng giả thuyết, chi phí thật.
+- `data/runs/*.jsonl` — dữ liệu thô, một dòng một câu hỏi, giữ nguyên.
+- `run_manifest.json` mỗi run: model, hash mã nguồn, `gate_enabled`, revision ngữ
+  liệu, seed, model truy hồi.
+
+**Một câu cho CV, viết trước để tự ràng buộc — nếu số không ra thì câu này không được
+dùng:**
+
+> *Đo tỉ lệ deceptive grounding trên 300 câu hỏi pháp luật Việt Nam ở ba mức va chạm
+> thực thể lấy từ 18,678 điều luật, rồi hạ nó bằng một cổng kiểm tất định không gọi
+> LLM — giả thuyết và ngưỡng đăng ký vào git trước trial đầu tiên.*
