@@ -342,6 +342,7 @@ vi-legal-grounding/
 ├── build_corpus.py      dựng kho + 300 câu Tầng 1, tất định theo seed, có --selfcheck
 ├── build_tier2.py       30 câu Tầng 2 + --review để soát tay
 ├── README.md            file này
+├── docs/gap-mentor.md   câu hỏi cho mentor + cách nói dự án thành lời
 └── data/                (không vào git — dựng lại từ script)
     ├── corpus.jsonl           18,678 passage
     ├── questions.jsonl        300 câu Tầng 1
