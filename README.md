@@ -37,6 +37,10 @@ trùng — còn **977 tiêu đề, phủ 3,425 Điều**; đó chính là tầng
 
 > Mọi con số trong mục này in ra từ [`stats.py`](stats.py) (`python stats.py`), kèm
 > định nghĩa từng con số. Không trích số nào không có trong output của nó.
+>
+> `data/` **không nằm trong git** (38MB). Dựng lại trước khi chạy `stats.py`:
+> `python build_corpus.py` — nguồn ghim ở revision `decbf8d7`, không gọi LLM, không
+> nhãn tay, tất định theo seed `20260822`, nên ra đúng cùng bộ số.
 
 ### Vì sao vẫn cần cổng kể cả khi model giỏi
 
