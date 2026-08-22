@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 runs/
 .env
+docs/gap-mentor.md
