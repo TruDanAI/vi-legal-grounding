@@ -81,7 +81,85 @@ cho thực tế?"*
 
 ---
 
-## Phần 2 — Khi anh ấy hỏi ngược
+## Phần 2 — Định vị bản thân: em là dev, ops, hay cái gì?
+
+### Câu trả lời 20 giây
+
+> *"Em là **kỹ sư ứng dụng LLM** — em **không train model**, em ghép LLM với truy hồi
+> và tool thành hệ chạy được. Khác biệt của em là **em chứng minh được nó chạy đúng
+> bằng số**, chứ không chỉ demo cho vui. Đích 3–5 năm là **Solution Architect**."*
+
+Ba mệnh đề: **không phải cái gì → là cái gì → khác biệt ở đâu.** Đừng nói dài hơn.
+
+### Bản đồ vai — em ở ô nào
+
+| Vai | Làm gì | Em? |
+|---|---|---|
+| ML / Research Engineer | train model, đọc paper, cải kiến trúc | ❌ **không, và không đua** |
+| Data Engineer | pipeline, warehouse, Spark, dbt | ❌ |
+| MLOps / Platform / SRE | k8s, Terraform, monitoring, on-call | ❌ biết sơ, chưa phải |
+| Cloud Engineer | thiết kế hạ tầng, IAM, mạng, chi phí | ❌ em **dùng** cloud, không **dựng** cloud |
+| **AI / LLM Application Engineer** | **ghép LLM + retrieval + tool thành hệ chạy được, đo được** | ✅ **đây** |
+| AI Evaluation / Assurance | đo hệ AI, red-team, hồ sơ tuân thủ | ✅ **đang vô tình xây — ngách hiếm** |
+| Solution Architect | chọn kiến trúc, cân đánh đổi, thuyết phục người ký duyệt | 🎯 **đích 3–5 năm** |
+
+> **Đừng nói "em làm AI".** Câu đó không có nghĩa gì và người phỏng vấn sẽ mặc định
+> bạn là loại thứ nhất — rồi hỏi về backprop, và bạn tạch oan.
+
+### Nói thẳng cái em KHÔNG làm — đây là chỗ ăn điểm
+
+> *"Em không train model. Chỗ đó cần GPU cluster và người có PhD, em không cạnh tranh
+> nổi và cũng không cần. Giá trị của em nằm ở **tầng ứng dụng**: lấy model có sẵn,
+> ghép thành hệ giải được việc thật, rồi **đo được là nó đúng**."*
+
+Người nghe sẽ tin bạn hơn khi bạn tự khoanh vùng, thay vì nhận bừa.
+
+### Đang có gì — chứng minh được, không phải kể
+
+| | Bằng chứng |
+|---|---|
+| **Đã ship cho khách thật** | chatbot fanpage + dauthau.info — NLP luật, ranking tự viết, LLM chỉ là fallback |
+| **Hiểu RAG từ gốc** | viết tay `chunk / cosine / retrieve / build_prompt`, **không dùng framework** |
+| **Agent + tool + cổng chặn** | ReAct loop, 3 tool, một lối ra duy nhất qua `validate_report` |
+| **Thiết kế thí nghiệm** ⭐ | đăng ký trước, sàn nhiễu, 3 arm, chỉ số có cả mặt hại (FB) |
+| **Kỹ thuật ngữ liệu** | 306 văn bản → 18,678 passage, tự bắt 316 khoá trùng trước khi tiêu tiền |
+| **Ý thức chi phí** | $/lần chạy, thang model, trần chi ghi trong protocol |
+| **Kỷ luật tái lập** | ghim revision dataset, seed cố định, commit trước trial |
+
+Dòng ⭐ là **moat** của bạn. Ai cũng nói "biết RAG". Rất ít người nói được *"tôi chứng
+minh được nó đúng, và tôi biết cái giá của phép kiểm đó."*
+
+### Đang thiếu gì — nói trước, đừng để bị moi
+
+| Thiếu | Vì sao ảnh hưởng tuyển dụng |
+|---|---|
+| **API production** | FastAPI + auth + rate limit + xử lý lỗi — JD nào cũng có |
+| **DB thật** | mọi thứ đang là jsonl / in-memory. Chưa động Postgres, pgvector, migration |
+| **Docker + deploy thật** | chưa tự đưa cái gì lên chạy ở đâu |
+| **CI** | chưa có Actions chạy test tự động |
+| **Observability** | log có cấu trúc, tracing — với LLM app thì đây là bắt buộc |
+
+### Nước đi rẻ nhất để lấp — một việc đóng bốn lỗ
+
+> **Bọc D1 thành một API: FastAPI + Docker + Postgres + deploy một chỗ.**
+
+Không viết dự án mới. Cùng một thứ đã có, thêm lớp vỏ — mà đóng luôn **API production
++ DB + Docker + deploy**. Làm sau khi chạy xong thí nghiệm, không phải bây giờ.
+
+### Hai câu hỏi hỏi thêm về đúng chuyện này
+
+**11.** *"Em tự định vị là kỹ sư ứng dụng LLM, mạnh về **đo lường và đánh giá**. Ở Việt
+Nam thì đó là **ngách có người tuyển**, hay em đang tự vẽ ra một ô không ai cần?"*
+→ Câu này tôi không trả lời thay được. Anh ấy đang ở trong thị trường đó.
+
+**12.** *"Với hồ sơ như em vừa kể — mạnh đo lường, yếu deploy — anh thấy **lỗ hổng chí
+mạng nhất** khi em đi phỏng vấn là gì?"*
+→ Nếu anh ấy nói "deploy" thì bạn đã biết. Nếu anh ấy nói thứ khác, **đó mới là thông
+tin bạn tới đây để lấy.**
+
+---
+
+## Phần 3 — Khi anh ấy hỏi ngược
 
 Anh ấy **sẽ** hỏi. Dưới đây là câu trả lời **nói được thành lời**, không phải đọc.
 
@@ -226,7 +304,7 @@ Hai cái, nói tách bạch:
 
 ---
 
-## Phần 3 — Kiến thức nền, phòng khi bị quay
+## Phần 4 — Kiến thức nền, phòng khi bị quay
 
 Mỗi khái niệm 3 câu: **không có nó thì sao — nó giải quyết thế nào — khi nào đừng dùng.**
 
@@ -243,7 +321,7 @@ Mỗi khái niệm 3 câu: **không có nó thì sao — nó giải quyết th�
 
 ---
 
-## Phần 4 — Ba điều lúc ngồi trong phòng
+## Phần 5 — Ba điều lúc ngồi trong phòng
 
 1. **Ghi âm** (xin phép trước). Bạn hay quên — đừng tin trí nhớ.
 2. **Câu 7 là câu đắt nhất.** Đừng phòng thủ, đừng đỡ lời.
