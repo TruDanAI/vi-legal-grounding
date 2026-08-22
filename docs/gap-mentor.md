@@ -201,7 +201,7 @@ Bản OCR nếu anh ấy thiên về CV:
 > hầu như luật nào cũng có Điều tên **'Giải thích từ ngữ'**, **'Phạm vi điều chỉnh'**.*
 >
 > *Em đếm được: **196 văn bản** dùng chung tiêu đề 'Giải thích từ ngữ'. Tổng cộng
-> **1,007 tiêu đề Điều** xuất hiện ở từ 2 văn bản trở lên.*
+> **977 tiêu đề Điều** dùng chung, phủ **3,425 Điều** trong kho đáp án vàng.*
 >
 > *Nên khi hệ thống đi tìm, nó rất dễ vớ đúng nội dung nhưng sai luật."*
 

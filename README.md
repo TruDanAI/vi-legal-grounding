@@ -27,11 +27,16 @@ chính kho ngữ liệu của dự án:
 | Tiêu đề Điều | Xuất hiện ở |
 |---|---|
 | `"giải thích từ ngữ"` | **196 văn bản** |
-| `"phạm vi điều chỉnh"` | **164 văn bản** |
+| `"phạm vi điều chỉnh"` | **163 văn bản** |
 | `"các hành vi bị nghiêm cấm"` | **64 văn bản** |
 
-Tổng cộng **1,007 tiêu đề Điều** xuất hiện ở từ 2 văn bản trở lên, với **3,573 thể
-hiện**. Không cần cấy lỗi — bẫy có sẵn.
+Tổng cộng **1,017 tiêu đề Điều** xuất hiện ở từ 2 văn bản trở lên trên toàn corpus.
+Tính riêng kho được phép làm đáp án vàng — tức đã loại 316 khoá `(số hiệu, Điều)`
+trùng — còn **977 tiêu đề, phủ 3,425 Điều**; đó chính là tầng `exact` ở mục 2 của
+[`PROTOCOL.md`](PROTOCOL.md). Không cần cấy lỗi — bẫy có sẵn.
+
+> Mọi con số trong mục này in ra từ [`stats.py`](stats.py) (`python stats.py`), kèm
+> định nghĩa từng con số. Không trích số nào không có trong output của nó.
 
 ### Vì sao vẫn cần cổng kể cả khi model giỏi
 
