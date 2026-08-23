@@ -81,7 +81,27 @@ def dense_passage_text(passage: dict) -> str:
     return E5_PASSAGE_PREFIX + indexed_text(passage)
 
 
+# Mau cau hoi la `Trong {doc_title} (so {doc_num}), ...`. Tieu de cua LUAT SUA DOI
+# lai chua so hieu cua luat BI SUA - vd "Luat Sua doi ... Bo luat Hinh su so
+# 100/2015/QH13 (so 12/2017/QH14)". Lay khop DAU TIEN se ra van ban bi sua.
+DOC_ID_IN_PARENS = re.compile(r"\(\s*số\s*(" + DOC_ID_PATTERN.pattern + r")\s*\)", re.I)
+
+
 def parse_doc_id(question: str) -> str | None:
+    """Uu tien so hieu trong cum `(so ...)`, roi moi den khop dau tien."""
+    scoped = DOC_ID_IN_PARENS.search(question or "")
+    if scoped:
+        return scoped.group(1)
+    match = DOC_ID_PATTERN.search(question or "")
+    return match.group() if match else None
+
+
+def parse_doc_id_naive(question: str) -> str | None:
+    """Ban NGAY THO (khop dau tien) - giu lai de BAO CAO ty le that bai, khong de dung.
+
+    Day la phien ban thu nho cua chinh bai toan giai thuc the ma luan van noi toi:
+    dinh danh chuan CO SAN trong cau hoi, nhung trich xuat ngay tho van lay nham.
+    """
     match = DOC_ID_PATTERN.search(question or "")
     return match.group() if match else None
 
@@ -220,19 +240,28 @@ def encode_corpus(passages: list[dict], questions: list[dict]):
     Vector kho duoc cache theo revision model: sua code danh gia thi khong phai
     ma hoa lai 18.678 passage. Cache mat hieu luc ngay khi doi revision.
     """
+    import hashlib
+
     import numpy as np
     from sentence_transformers import SentenceTransformer
 
-    cache = DATA / f"dense_corpus_{DENSE_REVISION[:8]}.npy"
+    # Khoa cache = revision model + SHA256 cua CHUOI DA INDEX theo dung thu tu.
+    # Chi dem so vector la khong du: sua `indexed_text`, doi thu tu passage, hay
+    # sua noi dung ma giu nguyen so luong deu cho cache cu am tham dung tiep.
+    digest = hashlib.sha256()
+    for p in passages:
+        digest.update(dense_passage_text(p).encode("utf-8"))
+        digest.update(bytes([0]))      # phan cach, chan noi chuoi mo ho
+    corpus_fingerprint = digest.hexdigest()
+    cache = DATA / f"dense_corpus_{DENSE_REVISION[:8]}_{corpus_fingerprint[:16]}.npy"
     model = SentenceTransformer(DENSE_MODEL, revision=DENSE_REVISION, device="cuda")
     if cache.is_file():
         corpus_vecs = np.load(cache)
-        if len(corpus_vecs) == len(passages):
-            print(f"  [dense] dung cache {cache.name} ({len(corpus_vecs)} vector)")
-            return corpus_vecs, model.encode(
-                [dense_query_text(q["question"]) for q in questions],
-                batch_size=32, normalize_embeddings=True, convert_to_numpy=True)
-        print("  [dense] cache lech so passage -> ma hoa lai")
+        assert len(corpus_vecs) == len(passages), "cache dung dau van lech so vector"
+        print(f"  [dense] dung cache {cache.name} ({len(corpus_vecs)} vector)")
+        return corpus_vecs, model.encode(
+            [dense_query_text(q["question"]) for q in questions],
+            batch_size=32, normalize_embeddings=True, convert_to_numpy=True)
     print(f"  [dense] {DENSE_MODEL}@{DENSE_REVISION[:8]} encode {len(passages)} passage ...")
     corpus_vecs = model.encode(
         [dense_passage_text(p) for p in passages],
@@ -265,8 +294,12 @@ def run_split(passages, questions, configs, modes=("R0", "R1"), use_dense=True):
             for mode in modes:
                 # Ham lam am: lan goi dau tra gia cho cache/JIT. Khong bo qua thi
                 # cau hinh chay TRUOC bi phat, va latency la mot bac trong luat chon.
-                for q in questions[:WARMUP_QUERIES]:
-                    retriever.search(q["question"], config, None, mode)
+                for wi, q in enumerate(questions[:WARMUP_QUERIES]):
+                    # Phai di DUNG duong duoc do sau do, ke ca nhanh dense. Truyen
+                    # None o day thi lam am chi ham nong BM25, con dense van lanh
+                    # -> phep do van bi lech dung cai no dinh chua.
+                    retriever.search(q["question"], config,
+                                     query_vecs[wi] if query_vecs is not None else None, mode)
 
                 hits, fails, timings = [], 0, []
                 for qi, q in enumerate(questions):

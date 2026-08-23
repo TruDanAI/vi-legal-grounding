@@ -135,11 +135,72 @@
       "cause": "khong co gi ngan viec xoa mat - e5 bat doi xung nen mat tien to la loi im lang",
       "fix": "tach ham thuan + fixture doc source cua encode_corpus",
       "configs_affected": "khong - tien to von da dung"
+    },
+    {
+      "bug": "R1 parse nham so hieu khi tieu de van ban chua so hieu KHAC",
+      "cause": "mau cau hoi la 'Trong {doc_title} (so {doc_num})'; tieu de LUAT SUA DOI chua so hieu cua luat BI SUA, vd 'Luat Sua doi ... Bo luat Hinh su so 100/2015/QH13 (so 12/2017/QH14)'. Khop dau tien tra ve 100/2015/QH13.",
+      "found_by": "bo van ban la (check 4) - R1 cho wrong_doc_exposure 0.136 trong khi phai la 0 theo cau truc",
+      "fix": "uu tien so hieu trong cum '(so ...)', roi moi den khop dau tien",
+      "scale": "ngay tho sai 1/900 main, 0/60 DEV, 0/20 pilot, 3/22 novel -> sau sua 0 tren ca bon",
+      "configs_affected": "KHONG doi lua chon: DEV chon tren R0, va R1 khong phai ung vien. DEV R1 cung khong doi vi DEV von 0 loi parse.",
+      "finding_worth_keeping": "day la phien ban thu nho cua chinh bai toan giai thuc the ma luan van noi toi: dinh danh chuan CO SAN ma trich xuat ngay tho van lay nham thuc the. `parse_doc_id_naive` duoc giu lai de bao cao ty le nay."
     }
   ],
   "declared_limitations": [
     "alpha=0.70 nam o BIEN cua luoi da khai bao, va xu the la don dieu (a30<a50<a70). Toi uu that co the o alpha>0.7. Hop dong CAM them cau hinh sau khi thay ket qua, nen day duoc ghi nhan la han che, khong duoc 'sua' bang cach noi luoi.",
     "R@5 tren DEV cao (0.983) mot phan vi cau hoi Tang 1 chua san so hieu + tieu de Dieu, va ca hai deu nam trong truong duoc danh chi muc. Gan voi tra cuu tu vung hon la truy hoi ngu nghia.",
     "DEV dung chung van ban voi main 900 (xem data/splits_manifest.json)."
+  ],
+  "integrity_checks_2026_08_23": {
+    "1_dense_cache_provenance": {
+      "status": "FIXED",
+      "before": "khoa cache = revision + so luong vector",
+      "after": "khoa cache = revision + SHA256 cua chuoi da index theo dung thu tu",
+      "note": "cache hien tai da duoc di tru sang khoa moi; KHONG chay lai DEV vi no von sinh tu dung corpus nay"
+    },
+    "2_corpus_article_split_audit": {
+      "status": "NO CORPUS BUG",
+      "checked": "10 passage dai nhat + quet toan kho tim tieu de 'Dieu N' long ben trong",
+      "result": "0/18678 passage chua tieu de Dieu long ben trong",
+      "explanation": "passage khong lo la Dieu THAT: luat sua doi co Dieu 1 chua toan bo danh muc sua doi. 12/2017/QH14 Dieu 1 = 255.003 ky tu / 67.362 token, sua Bo luat Hinh su qua 141 khoan. Cac chuoi 'Bai bo Dieu 292' la tham chieu inline, khong o dau dong -> khong tach, dung.",
+      "separate_defect_found": {
+        "what": "hau to Dieu (7a, 7b, 11b) khong duoc bat -> quy ve so goc",
+        "scale": "49/18678 passage = 0.26%; 15/316 khoa trung den tu day",
+        "already_contained": "0 dap an vang roi vao khoa trung (builder loai het 316); scoring.py tra AMBIGUOUS_KEY va fail-closed",
+        "residual": "3/900 cau hoi main co heading hong (bat dau bang 'b '), ca ba o tang `none`",
+        "decision": "ghi han che, KHONG rebuild - khong phai loi nuot Dieu"
+      }
+    },
+    "3_latency_warmup_path": {
+      "status": "FIXED",
+      "bug": "lam am truyen query_vec=None -> chi ham nong BM25, nhanh dense van lanh",
+      "fix": "lam am di dung duong duoc do, co truyen vector dense",
+      "affects_selection": "KHONG - latency chua bao gio duoc dung: R@5 hoa va MRR da pha hoa"
+    },
+    "4_novel_document_sanity": {
+      "status": "EXPLORATORY ONLY",
+      "n": 22,
+      "documents": 9,
+      "R0": {
+        "R@5": 1.0,
+        "R@1": 0.773,
+        "MRR": 0.875,
+        "wrong_doc_exposure@5": 0.536
+      },
+      "R1_before_id_fix": {
+        "R@5": 0.864,
+        "R@1": 0.682,
+        "MRR": 0.773,
+        "wrong_doc_exposure@5": 0.136
+      },
+      "reading": "cau hinh da dong bang KHONG sup tren van ban chua gap (R@5 1.0). wrongdoc@5 cao la giao tao: 9 van ban nay rat nho (~2.4 passage dung duoc/van ban) nen top-5 buoc phai lay tu van ban khac. Khong dung de doi cau hinh."
+    }
+  },
+  "timeline_correction": "Cac file split/hash DA TON TAI truoc DEV nhung CHUA duoc git track vi `data/` bi ignore toan bo. Viec track duoc sua SAU DEV, o commit 06482c3. Khong duoc noi rang chung da duoc commit truoc DEV.",
+  "conservative_interpretation": [
+    "word+weighted_a70 la tot nhat trong 8 cau hinh DA DANG KY TRUOC, khong phai toi uu toan cuc.",
+    "R0 0.983 vs R1 0.967 la 59/60 vs 58/60 - KHONG duoc noi R1 lam giam recall.",
+    "Hieu ung cau truc ro rang cua R1 la dua wrong-document / collision exposure ve 0.",
+    "Gradient exposure exact/near/none la chan doan tren DEV, KHONG phai H1."
   ]
 }

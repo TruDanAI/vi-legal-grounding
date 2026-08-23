@@ -23,6 +23,7 @@ from retrieval import (
     indexed_text,
     minmax,
     parse_doc_id,
+    parse_doc_id_naive,
     select_config,
     tokenize_syllable,
     top_k,
@@ -100,7 +101,15 @@ class DocIdTests(unittest.TestCase):
         self.assertIsNone(parse_doc_id("Hiến pháp 2013 quy định gì về quyền con người?"))
         self.assertIsNone(parse_doc_id(""))
 
-    def test_takes_the_first_id_when_several_appear(self):
+    def test_amending_law_title_does_not_hijack_the_id(self):
+        """Bug that, do bo van ban la phat hien: tieu de LUAT SUA DOI chua so hieu
+        cua luat BI SUA, nen khop dau tien tra ve nham van ban."""
+        q = ('Trong Luật Sửa đổi, bổ sung một số điều của Bộ luật Hình sự số '
+             '100/2015/QH13 (số 12/2017/QH14), quy định về "Hiệu lực thi hành"...')
+        self.assertEqual("100/2015/QH13", parse_doc_id_naive(q), "ban ngay tho lay nham")
+        self.assertEqual("12/2017/QH14", parse_doc_id(q), "ban da sua phai lay trong (so ...)")
+
+    def test_falls_back_to_first_match_without_the_parenthesised_form(self):
         self.assertEqual("91/2015/QH13", parse_doc_id("91/2015/QH13 và 01/2016/QH14"))
 
 
