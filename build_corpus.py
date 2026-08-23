@@ -235,8 +235,12 @@ def selfcheck(passages, strata, questions):
 
     # Amendment 04: tran cum theo van ban, kiem tung tang mot.
     for name in ("exact", "near", "none"):
-        per_doc = collections.Counter(
-            q["gold_doc"] for q in questions if q["stratum"] == name)
+        group = [q for q in questions if q["stratum"] == name]
+        # Cong khop la chua du: mot tang hut cau (pool can) van cho tong dung neu
+        # tang khac bu vao. Kiem TUNG tang bang dung N_PER_STRATUM.
+        assert len(group) == N_PER_STRATUM, (
+            "tang %s co %d cau, phai dung %d" % (name, len(group), N_PER_STRATUM))
+        per_doc = collections.Counter(q["gold_doc"] for q in group)
         assert per_doc, "tang %s rong" % name
         assert max(per_doc.values()) <= MAX_QID_PER_DOC, (
             "tang %s co van ban %d cau, vuot tran %d" % (name, max(per_doc.values()), MAX_QID_PER_DOC))

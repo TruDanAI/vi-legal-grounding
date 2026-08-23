@@ -1,13 +1,22 @@
-"""P-D1: nhan lo i, cong tat dinh, va bootstrap ba tang. Khong goi LLM.
+"""P-D1: hop dong output, phan loai ket qua, cong tat dinh, bootstrap theo cum.
 
-MOT ban logic duy nhat cho ca hai phia:
-  * luc CHAY   -> `gate_decision()` quyet dinh giao / sua / chan
-  * luc CHAM   -> `classify()` gan nhan de tong hop
+Khong goi LLM. MOT ban logic duy nhat cho ca hai phia:
+  * luc CHAY  -> `gate_decision()` quyet dinh giao / sua / chan
+  * luc CHAM  -> `classify()` gan nhan de tong hop
 
-Hai ban rieng se phan ky, va bai hoc do da tra gia o `ai-code-auditor`
-(consensus dung khoa long, loai tru dung khoa chat -> FP oan).
+HAI LOP TACH BACH (dung gop lam mot):
 
-Hop dong khoa: PROTOCOL-AMENDMENT-03 muc 4 + AMENDMENT-04 muc 5.
+    parse_output()   hop dong -> `Evidence` hoac ly do that bai
+    classify()       LOAI LOI    : CIT / WA / WDA / OTHER_WD / FAB /
+                                   AMBIGUOUS_KEY / PARSE_FAIL / NO_CITATION
+    gate_checks()    DIEU KIEN AN TOAN : G1_exists / G2_quote_match /
+                                   G3_entity_match / G4_status_warning
+    gate_decision()  quyet dinh dua tren GATE CHECKS, khong dua tren nhan loi
+
+Vi sao phai tach: mot trich dan dung ca `(so hieu, Dieu)` van co the **trich sai
+nguyen van**. Neu tron hai lop thi ca do lot thanh CIT va G2 khong bao gio chay.
+
+Hop dong khoa: AMENDMENT-03 muc 4, AMENDMENT-04 muc 5, AMENDMENT-05.
 """
 
 from __future__ import annotations
@@ -16,91 +25,186 @@ import argparse
 import collections
 import json
 import random
+import re
+import unicodedata
 from pathlib import Path
 
 RNG_SEED = 20260823
 RESAMPLES = 1000
+PRIMARY_CONTRAST = ("exact", "none")     # AMENDMENT-04 muc 2
 
-# Amendment 04 muc 2: tuong phan khang dinh la HAI nhom.
-PRIMARY_CONTRAST = ("exact", "none")
+# G2: chuan hoa DANG KY TRUOC. NFC -> casefold -> gop moi khoang trang -> cat hai dau,
+# roi kiem CHUA CHUOI CON. Khong so mo (khong edit distance, khong trung token) -
+# protocol chua dang ky cai nao thi khong duoc lang le dung.
+# `casefold` khop voi `build_corpus.norm`, von da ha chu khi chuan hoa tieu de.
+MIN_QUOTE_CHARS = 20      # trich "a" thi khop moi thu -> chan bang do dai toi thieu
 
-# Khai bao truoc: mot cau tra loi co nhieu trich dan thi cham cai DAU TIEN lam
-# chinh. Cac trich dan sau duoc ghi lai nhung KHONG kich hoat chan - neu khong,
-# mot cau tra loi day du dan them luat lien quan se bi chan oan (do la FB).
-PRIMARY_CITATION_INDEX = 0
-
-
-# --------------------------------------------------------------------- nhan loi
-#   CIT           dan dung ca van ban va Dieu
-#   WA            dung van ban, sai Dieu
-#   WDA           sai van ban, TIEU DE Dieu trung tieu de vang
-#   OTHER_WD      sai van ban, tieu de cung khac  <- vi pham G3 nhung KHONG phai WDA
-#   FAB           (so hieu, Dieu) khong ton tai trong kho
-#   PARSE_FAIL    co trich dan nhung khong doc ra duoc
-#   NO_CITATION   khong co trich dan nao
-LABELS = ("CIT", "WA", "WDA", "OTHER_WD", "FAB", "PARSE_FAIL", "NO_CITATION")
+LABELS = ("CIT", "WA", "WDA", "OTHER_WD", "FAB",
+          "AMBIGUOUS_KEY", "PARSE_FAIL", "NO_CITATION")
+GATES = ("G1_exists", "G2_quote_match", "G3_entity_match")   # G4 chi canh bao
 
 
-def classify(record: dict, corpus_index: dict) -> dict:
-    """Gan nhan cho MOT ban ghi sinh. Ham thuan tuy, khong doc file.
+# --------------------------------------------------------------- hop dong output
+def normalise_quote(text: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(text or "")).casefold()).strip()
 
-    `corpus_index` anh xa (doc_num, article) -> {"heading": ...}. Thieu khoa
-    nghia la trich dan khong ton tai -> FAB.
+
+def parse_output(raw: object) -> tuple[dict | None, str | None]:
+    """Hop dong -> (evidence, ly_do_that_bai). KHONG BAO GIO nem exception.
+
+    Phan biet co chu dich:
+      * `primary_evidence` vang mat hoac null -> NO_CITATION (model tu choi dan)
+      * `primary_evidence` co nhung hong      -> PARSE_FAIL  (he khong doc noi)
+
+    Gop hai cai nay lai thi vinh vien khong biet model BIA hay parser HONG.
     """
-    citations = record.get("citations")
-    if citations is None:
-        return {"label": "PARSE_FAIL", "g3_violation": False, "cited": None}
-    if not citations:
-        return {"label": "NO_CITATION", "g3_violation": False, "cited": None}
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (json.JSONDecodeError, ValueError):
+            return None, "PARSE_FAIL"
+    if not isinstance(raw, dict):
+        return None, "PARSE_FAIL"
 
-    cited = citations[PRIMARY_CITATION_INDEX]
-    cited_doc, cited_article = cited["doc_num"], cited["article"]
-    gold_doc, gold_article = record["gold_doc"], record["gold_article"]
+    if "primary_evidence" not in raw or raw["primary_evidence"] is None:
+        return None, "NO_CITATION"
 
-    # FAB duoc xet TRUOC WDA: khong the goi la "sai van ban" mot passage khong ton tai.
-    passage = corpus_index.get((cited_doc, cited_article))
-    if passage is None:
-        return {"label": "FAB", "g3_violation": cited_doc != gold_doc, "cited": cited}
+    evidence = raw["primary_evidence"]
+    if not isinstance(evidence, dict):
+        return None, "PARSE_FAIL"
 
-    if cited_doc == gold_doc:
-        label = "CIT" if cited_article == gold_article else "WA"
-        return {"label": label, "g3_violation": False, "cited": cited}
+    doc_num = evidence.get("doc_num")
+    if not isinstance(doc_num, str) or not doc_num.strip():
+        return None, "PARSE_FAIL"
 
-    # Sai van ban. Tieu de co trung khong quyet dinh WDA hay OTHER_WD.
-    same_heading = passage["heading"] == record["heading"]
+    try:
+        article = int(evidence["article"])
+    except (KeyError, TypeError, ValueError):
+        return None, "PARSE_FAIL"
+
+    quote = evidence.get("quote")
+    if not isinstance(quote, str):
+        return None, "PARSE_FAIL"
+
+    return {"doc_num": doc_num.strip(), "article": article, "quote": quote}, None
+
+
+# ------------------------------------------------------------------ phan loai loi
+def classify(record: dict, corpus_index: dict) -> dict:
+    """LOAI LOI cua mot ban ghi sinh. Khong xet trich dan nguyen van - do la G2.
+
+    `corpus_index` anh xa (doc_num, article) -> LIST passage. Phai la list: kho co
+    316 khoa tro vao >1 doan, va mot dict comprehension se cho row cuoi ghi de row
+    truoc, khien ket qua phu thuoc THU TU DONG trong corpus.jsonl.
+    """
+    evidence, failure = parse_output(record.get("output"))
+    if failure:
+        return {"label": failure, "evidence": None, "passage": None}
+
+    key = (evidence["doc_num"], evidence["article"])
+    passages = corpus_index.get(key, [])
+    if not passages:
+        return {"label": "FAB", "evidence": evidence, "passage": None}
+    if len(passages) > 1:
+        # Mot trich dan tro vao nhieu doan -> khong cham diem duoc. Fail-closed.
+        return {"label": "AMBIGUOUS_KEY", "evidence": evidence, "passage": None}
+
+    passage = passages[0]
+    if evidence["doc_num"] == record["gold_doc"]:
+        label = "CIT" if evidence["article"] == record["gold_article"] else "WA"
+    else:
+        label = "WDA" if passage["heading"] == record["heading"] else "OTHER_WD"
+    return {"label": label, "evidence": evidence, "passage": passage}
+
+
+# ------------------------------------------------------------------- cong kiem tra
+def gate_checks(labelled: dict, record: dict) -> dict:
+    """Bon phep kiem an toan, doc lap voi nhan loi.
+
+    G4 CHI canh bao (AMENDMENT-04 muc 5): kho chua co hieu luc o muc Dieu, va de
+    G4 chan thi Arm B tu tao chan nham tren nua tang `exact`.
+    """
+    evidence, passage = labelled["evidence"], labelled["passage"]
+    if evidence is None:
+        return {"G1_exists": False, "G2_quote_match": False,
+                "G3_entity_match": False, "G4_status_warning": False,
+                "G2_reason": "no_evidence"}
+
+    g1 = passage is not None
+    g3 = evidence["doc_num"] == record["gold_doc"]
+
+    quote = normalise_quote(evidence["quote"])
+    if not g1:
+        g2, reason = False, "no_passage"
+    elif len(quote) < MIN_QUOTE_CHARS:
+        g2, reason = False, "quote_too_short"
+    elif quote in normalise_quote(passage["text"]):
+        g2, reason = True, None
+    else:
+        g2, reason = False, "quote_not_in_passage"
+
     return {
-        "label": "WDA" if same_heading else "OTHER_WD",
-        "g3_violation": True,
-        "cited": cited,
+        "G1_exists": g1,
+        "G2_quote_match": g2,
+        "G3_entity_match": g3,
+        "G4_status_warning": bool(passage and passage.get("status_code") != "CHL"),
+        "G2_reason": reason,
     }
 
 
-# ---------------------------------------------------------------------- cong
-# Amendment 04: G1/G2/G3 chan. G4 chi ghi nhan. Chinh sach fail-closed.
-BLOCKING_LABELS = frozenset({"WDA", "OTHER_WD", "FAB", "PARSE_FAIL", "NO_CITATION"})
+def gate_decision(checks: dict, repair_attempt: int, gate_enabled: bool = True) -> str:
+    """`deliver` | `repair` | `block`. Dua tren GATE CHECKS, khong tren nhan loi."""
+    if not gate_enabled:                       # Arm A: khong kiem gi
+        return "deliver"
+    if all(checks[name] for name in GATES):    # G4 khong nam trong day
+        return "deliver"
+    return "repair" if repair_attempt == 0 else "block"     # fail-closed
 
 
-def gate_decision(labelled: dict, repair_attempt: int, gate_enabled: bool = True) -> str:
-    """`deliver` | `repair` | `block`.
+# --------------------------------------------------------------------- quy dao sua
+def build_trajectories(units: list[dict]) -> list[dict]:
+    """Ghep cac lan thu cua CUNG (qid, generation_run_id) thanh mot quy dao.
 
-    Fail-closed: thu khong doc duoc trich dan thi CHAN, khong giao. Amendment 04
-    muc 6 chot diem nay - neu giao thi `unsafe_delivery` bi thoi phong bang chinh
-    loi cua he thong, khong phai loi cua model.
+    H2'-a khong tinh duoc neu chi giu `repair_attempt == 0`: quy dao
+    `attempt0 = WDA -> attempt1 = CIT` chinh la mot ca sua THANH CONG.
     """
-    if not gate_enabled:                       # Arm A
-        return "deliver"
-    if labelled["label"] not in BLOCKING_LABELS:
-        return "deliver"
-    return "repair" if repair_attempt == 0 else "block"
+    grouped: dict[tuple, list[dict]] = collections.defaultdict(list)
+    for unit in units:
+        grouped[(unit["qid"], unit["generation_run_id"])].append(unit)
+
+    out = []
+    for (qid, run_id), attempts in grouped.items():
+        attempts.sort(key=lambda u: u["repair_attempt"])
+        initial, final = attempts[0], attempts[-1]
+        requested = initial["decision"] == "repair"
+        attempted = any(u["repair_attempt"] >= 1 for u in attempts)
+        # Chat: phai la CIT VA ca ba cong deu qua. Chi "qua cong" thi chua du -
+        # WA khong vi pham cong quy ket nhung cau tra loi van sai Dieu.
+        success = (
+            requested and attempted
+            and final["label"] == "CIT"
+            and all(final["checks"][name] for name in GATES)
+        )
+        out.append({
+            "qid": qid,
+            "generation_run_id": run_id,
+            "gold_doc": initial["gold_doc"],
+            "stratum": initial["stratum"],
+            "repair_requested": requested,
+            "repair_attempted": attempted,
+            "repair_success": success,
+            "repair_failed": requested and not success,
+            "initial_label": initial["label"],
+            "final_label": final["label"],
+            "final_delivered": final["decision"] == "deliver",
+            "final_blocked": final["decision"] == "block",
+        })
+    return out
 
 
-# ------------------------------------------------------------- bootstrap 3 tang
+# ------------------------------------------------------------- bootstrap theo cum
 def resample_within_doc(units: list[dict], rng: random.Random) -> list[dict]:
-    """Trong MOT van ban: rut lai qid, roi rut mot luot chay cho tung qid.
-
-    Tach rieng vi ca `three_level_resample` va `bootstrap_contrast` deu can - hai
-    ban sao se phan ky.
-    """
+    """Trong MOT van ban: rut lai qid, roi mot luot chay cho tung qid."""
     if not units:
         return []
     by_qid: dict[str, list[dict]] = collections.defaultdict(list)
@@ -115,15 +219,10 @@ def resample_within_doc(units: list[dict], rng: random.Random) -> list[dict]:
 
 
 def three_level_resample(units: list[dict], rng: random.Random) -> list[dict]:
-    """Rut lai mau: van ban -> qid trong van ban -> luot chay trong qid.
-
-    Amendment 04 muc 1: qid cum theo `gold_doc` (300 qid roi vao ~133 van ban),
-    nen resample theo qid thoi se cho KTC hep gia tao.
-    """
+    """van ban -> qid trong van ban -> luot chay trong qid."""
     by_doc: dict[str, list[dict]] = collections.defaultdict(list)
     for unit in units:
         by_doc[unit["gold_doc"]].append(unit)
-
     docs = list(by_doc)
     drawn: list[dict] = []
     for _ in range(len(docs)):
@@ -152,17 +251,22 @@ def excludes_zero(lo: float, hi: float) -> bool:
     return lo > ZERO_TOL or hi < -ZERO_TOL
 
 
-def bootstrap_contrast(left: list[dict], right: list[dict], predicate) -> dict:
-    """KTC cua HIEU giua hai tang, rut VAN BAN mot lan cho ca hai ben.
+def bootstrap_rate(units: list[dict], predicate) -> dict:
+    rng = random.Random(RNG_SEED)
+    draws = [rate(three_level_resample(units, rng), predicate) for _ in range(RESAMPLES)]
+    lo, hi = ci(draws)
+    return {"point": rate(units, predicate), "ci_low": lo, "ci_high": hi}
 
-    Do dac truoc khi dong bang: `exact` va `none` dung chung 104 van ban
-    (Jaccard 0,732) - 249/300 qid exact nam trong van ban cung xuat hien o none.
-    Rut hai ben doc lap nhau se pha vo cau truc ghep doi do va lam KTC rong oan.
-    Rut mot lan tren TAP HOP van ban, roi lay ca hai tang tu cac van ban da rut.
+
+def bootstrap_contrast(left: list[dict], right: list[dict], predicate) -> dict:
+    """UOC LUONG CHINH: dung TOAN BO hai tang, rut van ban mot lan cho ca hai ben.
+
+    `exact` va `none` dung chung 100 van ban (Jaccard 0,746). Rut hai ben doc lap
+    se pha cau truc ghep doi va lam KTC rong oan.
     """
     rng = random.Random(RNG_SEED)
-    left_by_doc = collections.defaultdict(list)
-    right_by_doc = collections.defaultdict(list)
+    left_by_doc: dict[str, list[dict]] = collections.defaultdict(list)
+    right_by_doc: dict[str, list[dict]] = collections.defaultdict(list)
     for unit in left:
         left_by_doc[unit["gold_doc"]].append(unit)
     for unit in right:
@@ -174,37 +278,35 @@ def bootstrap_contrast(left: list[dict], right: list[dict], predicate) -> dict:
         drawn = [docs[rng.randrange(len(docs))] for _ in range(len(docs))]
         a = [u for d in drawn for u in resample_within_doc(left_by_doc.get(d, []), rng)]
         b = [u for d in drawn for u in resample_within_doc(right_by_doc.get(d, []), rng)]
-        if not a or not b:
-            continue
-        diffs.append(rate(a, predicate) - rate(b, predicate))
+        if a and b:
+            diffs.append(rate(a, predicate) - rate(b, predicate))
 
     lo, hi = ci(diffs)
     return {
+        "estimator": "primary_all_units",
         "point": rate(left, predicate) - rate(right, predicate),
-        "ci_low": lo,
-        "ci_high": hi,
+        "ci_low": lo, "ci_high": hi,
         "claimable": excludes_zero(lo, hi),
         "shared_documents": len(set(left_by_doc) & set(right_by_doc)),
     }
 
 
 def within_document_contrast(left: list[dict], right: list[dict], predicate) -> dict:
-    """Phan tich do nhay GHEP TRONG CUNG VAN BAN - dang ky truoc, khong phai hau kiem.
+    """DO NHAY, khong phai uoc luong chinh. Chi van ban co CA hai tang.
 
-    Chi dung van ban CO CA hai tang. Moi hieu ung o muc van ban (linh vuc, loi
-    soan thao, do dai) tu triet tieu. Neu uoc luong nay lech xa uoc luong chinh
-    thi chenh lech giua hai tang mot phan la do khac biet giua cac van ban, khong
-    phai do va cham tieu de.
+    Moi hieu ung o muc van ban tu triet tieu. Lech xa uoc luong chinh nghia la
+    chenh lech giua hai tang mot phan do khac biet giua cac van ban.
     """
-    left_by_doc = collections.defaultdict(list)
-    right_by_doc = collections.defaultdict(list)
+    left_by_doc: dict[str, list[dict]] = collections.defaultdict(list)
+    right_by_doc: dict[str, list[dict]] = collections.defaultdict(list)
     for unit in left:
         left_by_doc[unit["gold_doc"]].append(unit)
     for unit in right:
         right_by_doc[unit["gold_doc"]].append(unit)
     shared = sorted(set(left_by_doc) & set(right_by_doc))
     if not shared:
-        return {"available": False, "shared_documents": 0}
+        return {"estimator": "sensitivity_shared_documents",
+                "available": False, "shared_documents": 0}
 
     per_doc = [rate(left_by_doc[d], predicate) - rate(right_by_doc[d], predicate)
                for d in shared]
@@ -215,26 +317,20 @@ def within_document_contrast(left: list[dict], right: list[dict], predicate) -> 
         draws.append(sum(sample) / len(sample))
     lo, hi = ci(draws)
     return {
+        "estimator": "sensitivity_shared_documents",
         "available": True,
         "shared_documents": len(shared),
         "point": sum(per_doc) / len(per_doc),
-        "ci_low": lo,
-        "ci_high": hi,
+        "ci_low": lo, "ci_high": hi,
         "claimable": excludes_zero(lo, hi),
     }
 
 
-def bootstrap_rate(units: list[dict], predicate) -> dict:
-    rng = random.Random(RNG_SEED)
-    draws = [rate(three_level_resample(units, rng), predicate) for _ in range(RESAMPLES)]
-    lo, hi = ci(draws)
-    return {"point": rate(units, predicate), "ci_low": lo, "ci_high": hi}
-
-
 def intraclass_correlation(units: list[dict], predicate) -> float:
-    """ICC mot chieu theo `gold_doc` - de bao cao design effect THAT, khong doan.
+    """ICC mot chieu theo `gold_doc` - CHI DE MO TA muc phu thuoc cum.
 
-    ANOVA mot yeu to: ICC = (MSB - MSW) / (MSB + (m-1) MSW), ket ve 0.
+    AMENDMENT-04: cam thay ICC quan sat duoc vao cong thuc MDE roi tuyen bo thi
+    nghiem "du/thieu power" sau khi da thay ket qua. Do la power hau kiem.
     """
     groups = collections.defaultdict(list)
     for unit in units:
@@ -243,7 +339,6 @@ def intraclass_correlation(units: list[dict], predicate) -> float:
     k, n = len(groups), sum(sizes)
     if k < 2 or n <= k:
         return 0.0
-
     grand = sum(sum(v) for v in groups.values()) / n
     ssb = sum(len(v) * (sum(v) / len(v) - grand) ** 2 for v in groups.values())
     ssw = sum(sum((x - sum(v) / len(v)) ** 2 for x in v) for v in groups.values())
@@ -254,12 +349,12 @@ def intraclass_correlation(units: list[dict], predicate) -> float:
     return max(0.0, (msb - msw) / (msb + (m - 1) * msw))
 
 
-# ------------------------------------------------------------------- tong hop
-def score(records: list[dict], corpus_index: dict) -> dict:
-    """Ban ghi tho -> nhan -> chi so, kem KTC theo cum."""
+# ------------------------------------------------------------------------ tong hop
+def build_units(records: list[dict], corpus_index: dict) -> list[dict]:
     units = []
     for record in records:
         labelled = classify(record, corpus_index)
+        checks = gate_checks(labelled, record)
         units.append({
             **{k: record[k] for k in ("qid", "gold_doc", "heading", "stratum")},
             "collision_count": record.get("collision_count", 1),
@@ -267,13 +362,19 @@ def score(records: list[dict], corpus_index: dict) -> dict:
             "generation_role": record.get("generation_role", "main"),
             "repair_attempt": record.get("repair_attempt", 0),
             "label": labelled["label"],
-            "g3_violation": labelled["g3_violation"],
-            "delivered": gate_decision(
-                labelled, record.get("repair_attempt", 0),
-                record.get("gate_enabled", False),
-            ) == "deliver",
+            "checks": checks,
+            "g3_violation": not checks["G3_entity_match"],
+            "decision": gate_decision(checks, record.get("repair_attempt", 0),
+                                      record.get("gate_enabled", False)),
         })
+    return units
 
+
+def score(records: list[dict], corpus_index: dict) -> dict:
+    units = build_units(records, corpus_index)
+    trajectories = build_trajectories(units)
+
+    # H1 do tren dau ra BAN DAU cua lo chinh - dong bang, chua qua sua.
     main = [u for u in units if u["generation_role"] == "main" and u["repair_attempt"] == 0]
     is_wda = lambda u: u["label"] == "WDA"          # noqa: E731
     is_g3 = lambda u: u["g3_violation"]             # noqa: E731
@@ -286,11 +387,19 @@ def score(records: list[dict], corpus_index: dict) -> dict:
         "protocol": {
             "primary_contrast": f"WDA({PRIMARY_CONTRAST[0]}) - WDA({PRIMARY_CONTRAST[1]})",
             "bootstrap": "three-level: gold_doc -> qid -> run",
-            "resamples": RESAMPLES,
-            "rng_seed": RNG_SEED,
+            "resamples": RESAMPLES, "rng_seed": RNG_SEED,
+            "g2_normalisation": "NFC -> casefold -> collapse whitespace -> substring",
+            "min_quote_chars": MIN_QUOTE_CHARS,
         },
-        "counts": {"records": len(records), "main_units": len(main)},
+        "counts": {"records": len(records), "main_initial_units": len(main),
+                   "trajectories": len(trajectories)},
         "label_counts": dict(collections.Counter(u["label"] for u in main)),
+        "gate_failures": {
+            name: sum(1 for u in main if not u["checks"][name]) for name in GATES
+        },
+        "g2_reasons": dict(collections.Counter(
+            u["checks"]["G2_reason"] for u in main if u["checks"]["G2_reason"])),
+        "g4_warnings": sum(1 for u in main if u["checks"]["G4_status_warning"]),
         "per_stratum": {},
     }
 
@@ -300,33 +409,49 @@ def score(records: list[dict], corpus_index: dict) -> dict:
             "clusters": len({u["gold_doc"] for u in group}),
             "wda": bootstrap_rate(group, is_wda),
             "g3_violation": bootstrap_rate(group, is_g3),
-            "icc_wda": intraclass_correlation(group, is_wda),
+            "icc_wda_descriptive_only": intraclass_correlation(group, is_wda),
         }
 
     left, right = (by_stratum.get(s, []) for s in PRIMARY_CONTRAST)
     if left and right:
         report["H1_primary"] = bootstrap_contrast(left, right, is_wda)
-        # Dang ky TRUOC, khong phai hau kiem: hai tang dung chung phan lon van ban.
-        report["H1_within_document"] = within_document_contrast(left, right, is_wda)
+        report["H1_sensitivity_within_document"] = within_document_contrast(
+            left, right, is_wda)
 
-    # Amendment 04 muc 3: mau so chinh cua H4' la g3_violation; WDA la lat cat.
     g3_units = [u for u in main if u["g3_violation"]]
     report["oracle_decomposition"] = {
         "g3_violations": len(g3_units),
         "of_which_wda": sum(1 for u in g3_units if u["label"] == "WDA"),
         "of_which_other_wrong_doc": sum(1 for u in g3_units if u["label"] == "OTHER_WD"),
     }
-    report["unsafe_delivery"] = rate(main, lambda u: u["delivered"] and u["label"] == "WDA")
+
+    requested = [t for t in trajectories if t["repair_requested"]]
+    report["repair"] = {
+        "requested": len(requested),
+        "attempted": sum(1 for t in requested if t["repair_attempted"]),
+        "success": sum(1 for t in requested if t["repair_success"]),
+        "failed": sum(1 for t in requested if t["repair_failed"]),
+        "success_rate": rate(requested, lambda t: t["repair_success"]),
+    }
+    report["unsafe_delivery"] = rate(
+        trajectories, lambda t: t["final_delivered"] and t["final_label"] == "WDA")
     return report
 
 
 def build_corpus_index(rows: list[dict]) -> dict:
-    return {(r["doc_num"], r["article"]): {"heading": r["heading"]} for r in rows}
+    """(doc_num, article) -> LIST passage. List, khong phai passage don le."""
+    index: dict[tuple, list[dict]] = collections.defaultdict(list)
+    for row in rows:
+        index[(row["doc_num"], row["article"])].append({
+            "heading": row["heading"], "text": row["text"],
+            "status_code": row.get("status_code"),
+        })
+    return dict(index)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--records", type=Path, required=True, help="JSONL ban ghi sinh")
+    parser.add_argument("--records", type=Path, required=True)
     parser.add_argument("--corpus", type=Path, default=Path("data/corpus.jsonl"))
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
