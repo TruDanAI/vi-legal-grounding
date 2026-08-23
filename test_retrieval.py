@@ -9,6 +9,10 @@ import unittest
 
 from retrieval import (
     CONFIGS,
+    E5_PASSAGE_PREFIX,
+    E5_QUERY_PREFIX,
+    dense_passage_text,
+    dense_query_text,
     INDEXED_FIELDS,
     TOP_K,
     Retriever,
@@ -56,6 +60,37 @@ class ContractTests(unittest.TestCase):
             self.assertIn(str(PASSAGES[0][field]), text)
 
 
+class E5PrefixTests(unittest.TestCase):
+    """e5 la mo hinh BAT DOI XUNG. Thieu tien to, hoac dung nham ben, la loi IM LANG:
+    cosine van ra so hop ly, chat luong tut, khong co gi bao."""
+
+    def test_query_and_passage_use_different_prefixes(self):
+        self.assertEqual("query: ", E5_QUERY_PREFIX)
+        self.assertEqual("passage: ", E5_PASSAGE_PREFIX)
+        self.assertNotEqual(E5_QUERY_PREFIX, E5_PASSAGE_PREFIX)
+
+    def test_query_text_carries_the_query_prefix(self):
+        out = dense_query_text("nhà ở là gì")
+        self.assertTrue(out.startswith(E5_QUERY_PREFIX))
+        self.assertFalse(out.startswith(E5_PASSAGE_PREFIX))
+
+    def test_passage_text_carries_the_passage_prefix_and_all_indexed_fields(self):
+        out = dense_passage_text(PASSAGES[0])
+        self.assertTrue(out.startswith(E5_PASSAGE_PREFIX))
+        for field in INDEXED_FIELDS:
+            self.assertIn(str(PASSAGES[0][field]), out)
+
+    def test_encoder_path_uses_these_helpers_not_inline_strings(self):
+        """Chan viec quay lai noi chuoi truc tiep trong `encode_corpus`."""
+        import inspect
+        import retrieval
+        src = inspect.getsource(retrieval.encode_corpus)
+        self.assertIn("dense_passage_text", src)
+        self.assertIn("dense_query_text", src)
+        self.assertNotIn('"passage: "', src)
+        self.assertNotIn('"query: "', src)
+
+
 class DocIdTests(unittest.TestCase):
     def test_parses_id_from_the_question_text(self):
         q = 'Trong Luật Nhà ở (số 91/2015/QH13), quy định về "giải thích từ ngữ"...'
@@ -94,6 +129,25 @@ class FusionTests(unittest.TestCase):
         low = fuse("syllable+weighted_a30", dense, sparse)
         self.assertGreater(high[0], high[1])
         self.assertGreater(low[1], low[0])
+
+    def test_weighted_fusion_is_invariant_to_the_input_scale(self):
+        """BM25 va cosine o hai thang khac han nhau. Neu cong RAW thi alpha vo nghia:
+        nhan BM25 len 100 lan se lat ket qua. Min-max trong tung truy van chan dieu do."""
+        dense = {0: 0.91, 1: 0.88, 2: 0.10}          # cosine, dai hep
+        sparse = {0: 3.1, 1: 27.4, 2: 0.0}           # BM25, dai rong
+        scaled = {i: v * 100 for i, v in sparse.items()}
+        for alpha in (0.3, 0.5, 0.7):
+            base = top_k(fuse_weighted(dense, sparse, alpha), 3)
+            self.assertEqual(base, top_k(fuse_weighted(dense, scaled, alpha), 3),
+                             f"alpha={alpha} bi thang do cua BM25 keo di")
+
+    def test_weighted_fusion_would_break_without_normalisation(self):
+        """Chung minh phep kiem tren KHONG phai tautology: cong raw thi that su lat."""
+        dense = {0: 0.91, 1: 0.88}
+        sparse = {0: 3.1, 1: 27.4}
+        raw = lambda d, s, a: {i: a * d[i] + (1 - a) * s[i] for i in d}   # noqa: E731
+        self.assertNotEqual(top_k(raw(dense, sparse, 0.5), 2),
+                            top_k(fuse_weighted(dense, sparse, 0.5), 2))
 
     def test_top_k_breaks_ties_deterministically(self):
         self.assertEqual([1, 2, 3], top_k({3: 1.0, 2: 1.0, 1: 1.0}, 3),

@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import collections
 import json
-import math
 import os
 import re
 import time
@@ -28,6 +27,7 @@ os.environ.setdefault("HF_HOME", r"E:\ai-cache\huggingface")
 DATA = Path(__file__).with_name("data")
 TOP_K = 5
 RRF_K = 60
+WARMUP_QUERIES = 3      # bo qua truoc khi do latency
 DENSE_MODEL = "intfloat/multilingual-e5-base"
 DENSE_REVISION = "d128750597153bb5987e10b1c3493a34e5a4502a"
 INDEXED_FIELDS = ("doc_num", "doc_title", "heading", "text")
@@ -64,6 +64,21 @@ TOKENIZE = {"syllable": tokenize_syllable, "word": tokenize_word}
 def indexed_text(passage: dict) -> str:
     """Truong duoc danh chi muc, theo dung hop dong muc 1."""
     return " ".join(str(passage.get(f, "")) for f in INDEXED_FIELDS)
+
+
+# e5 BAT BUOC tien to bat doi xung: truy van va doan van duoc ma hoa khac nhau.
+# Bo tien to, hoac dung nham ben, la mot loi IM LANG - diem cosine van "hop ly"
+# nhung chat luong tut. De thanh ham thuan de fixture kiem duoc.
+E5_QUERY_PREFIX = "query: "
+E5_PASSAGE_PREFIX = "passage: "
+
+
+def dense_query_text(question: str) -> str:
+    return E5_QUERY_PREFIX + str(question or "")
+
+
+def dense_passage_text(passage: dict) -> str:
+    return E5_PASSAGE_PREFIX + indexed_text(passage)
 
 
 def parse_doc_id(question: str) -> str | None:
@@ -200,18 +215,35 @@ def load_jsonl(path: Path) -> list[dict]:
 
 
 def encode_corpus(passages: list[dict], questions: list[dict]):
-    """Ma hoa mot lan, dung chung cho ca 8 cau hinh - dense khong phai truc luoi."""
+    """Ma hoa mot lan, dung chung cho ca 8 cau hinh - dense khong phai truc luoi.
+
+    Vector kho duoc cache theo revision model: sua code danh gia thi khong phai
+    ma hoa lai 18.678 passage. Cache mat hieu luc ngay khi doi revision.
+    """
+    import numpy as np
     from sentence_transformers import SentenceTransformer
 
+    cache = DATA / f"dense_corpus_{DENSE_REVISION[:8]}.npy"
     model = SentenceTransformer(DENSE_MODEL, revision=DENSE_REVISION, device="cuda")
+    if cache.is_file():
+        corpus_vecs = np.load(cache)
+        if len(corpus_vecs) == len(passages):
+            print(f"  [dense] dung cache {cache.name} ({len(corpus_vecs)} vector)")
+            return corpus_vecs, model.encode(
+                [dense_query_text(q["question"]) for q in questions],
+                batch_size=32, normalize_embeddings=True, convert_to_numpy=True)
+        print("  [dense] cache lech so passage -> ma hoa lai")
     print(f"  [dense] {DENSE_MODEL}@{DENSE_REVISION[:8]} encode {len(passages)} passage ...")
     corpus_vecs = model.encode(
-        ["passage: " + indexed_text(p) for p in passages],
+        [dense_passage_text(p) for p in passages],
         batch_size=32, normalize_embeddings=True, show_progress_bar=True,
         convert_to_numpy=True)
     query_vecs = model.encode(
-        ["query: " + q["question"] for q in questions],
+        [dense_query_text(q["question"]) for q in questions],
         batch_size=32, normalize_embeddings=True, convert_to_numpy=True)
+    import numpy as np
+    np.save(cache, corpus_vecs)
+    print(f"  [dense] da luu cache {cache.name}")
     return corpus_vecs, query_vecs
 
 
@@ -231,19 +263,27 @@ def run_split(passages, questions, configs, modes=("R0", "R1"), use_dense=True):
             retriever.attach_dense(corpus_vecs)
         for config in [c for c in configs if c.startswith(tokenizer + "+")]:
             for mode in modes:
-                hits, fails, t0 = [], 0, time.perf_counter()
+                # Ham lam am: lan goi dau tra gia cho cache/JIT. Khong bo qua thi
+                # cau hinh chay TRUOC bi phat, va latency la mot bac trong luat chon.
+                for q in questions[:WARMUP_QUERIES]:
+                    retriever.search(q["question"], config, None, mode)
+
+                hits, fails, timings = [], 0, []
                 for qi, q in enumerate(questions):
                     gold = gold_index.get((q["gold_doc"], q["gold_article"]))
+                    t0 = time.perf_counter()
                     ranked, parse_fail = retriever.search(
                         q["question"], config,
                         query_vecs[qi] if query_vecs is not None else None, mode)
+                    timings.append((time.perf_counter() - t0) * 1000)
                     fails += parse_fail
                     hits.append({"qid": q["qid"], "ranked": ranked, "gold_index": gold,
                                  "gold_doc": q["gold_doc"], "stratum": q["stratum"],
                                  "collision_docs": q.get("collision_docs", [])})
-                elapsed = time.perf_counter() - t0
                 metrics = evaluate(hits, passages)
-                metrics["latency_ms_per_query"] = round(elapsed / len(questions) * 1000, 2)
+                timings.sort()
+                metrics["latency_ms_per_query"] = round(timings[len(timings) // 2], 2)
+                metrics["latency_ms_p90"] = round(timings[int(len(timings) * 0.9)], 2)
                 metrics["id_parse_fail"] = fails
                 per_stratum = {}
                 for stratum in sorted({h["stratum"] for h in hits}):

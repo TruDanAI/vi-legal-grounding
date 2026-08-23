@@ -90,9 +90,24 @@ Chọn theo phần cứng (4,3 GB VRAM) và vì nó nhận **văn bản thô**, 
 BM25 độc lập với nó — lưới vẫn là giai thừa sạch. **Không** grid nhiều model embedding:
 Amendment gốc đã chốt "chọn model nào, ghi vào manifest, không đổi giữa các arm".
 
-**Hạn chế đã biết:** passage trung bình ~554 token, `max_seq_length` là 512, nên phần
-đuôi passage dài **bị cắt** ở nhánh dense. Ghi nhận, không bù bằng chunking ở v1 —
-thêm chunking là thêm một trục lưới không khai báo.
+**Hạn chế đã biết — đo lại bằng chính tokenizer của E5, không phải proxy:**
+
+Bản đầu của file này ghi *"passage trung bình ~554 token > 512"*. **Sai**: 554 là số của
+`cl100k_base` đếm trên **riêng `text`**, còn giới hạn 512 là của `XLMRobertaTokenizer`
+đếm trên **cả chuỗi đã index**. Hai tokenizer khác nhau, hai chuỗi khác nhau — không so
+được. Đo đúng trên 18.678 passage (`"passage: " + doc_num+doc_title+heading+text`):
+
+| | token |
+|---|---|
+| trung vị | **248** |
+| p75 / p90 | 398 / 623 |
+| p99 / max | 1.741 / 67.362 |
+| **bị cắt ở 512** | **2.800/18.678 = 15,0%** |
+
+`cl100k` đếm tiếng Việt gấp ~2× SentencePiece của XLM-R, nên hạn chế **nhẹ hơn nhiều**
+so với bản ghi cũ: đa số passage lọt trọn, 15% mất phần đuôi.
+
+Vẫn không bù bằng chunking ở v1 — thêm chunking là thêm một trục lưới không khai báo.
 
 ---
 
@@ -107,6 +122,11 @@ truy hồi, không phải ứng viên riêng).
 3. hoà  -> latency/query thấp hơn
 4. hoà  -> mã cấu hình nhỏ nhất theo thứ tự chữ cái   (chốt hạ tất định)
 ```
+
+**Cách đo latency (sửa 23/08, trước khi đọc số DEV):** bản đầu lấy *tổng thời gian chia
+n* trong một lần chạy — cấu hình chạy trước bị phạt vì phải làm ấm cache. Nay: bỏ qua
+**3 truy vấn làm ấm**, đo **từng truy vấn**, báo **trung vị** (và p90). Latency là một
+bậc trong luật chọn nên phép đo phải sạch.
 
 Cấm nhìn bảng rồi chọn chỉ số nào thuận lợi.
 
