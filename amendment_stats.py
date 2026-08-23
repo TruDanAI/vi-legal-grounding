@@ -210,6 +210,73 @@ def self_check() -> None:
     print("self-check OK")
 
 
+# --------------------------------------------------------------- ngan sach D1
+# DO DUOC tu kho (khong phai gia dinh):
+TOK_PASSAGE = 554     # trung binh, tiktoken cl100k, mau 300 passage
+TOK_QUESTION = 83     # trung binh tren 300 cau hoi tang 1
+CHARS_PER_TOKEN = 2.01
+
+# GIA DINH - phai kiem lai bang lo thu 20 cau truoc khi chay that:
+TOK_SYSTEM = 300      # system prompt sinh cau tra loi
+TOK_ANSWER = 400      # cau tra loi kem trich dan
+TOK_JUDGE_OUT = 150   # phan quyet cua judge
+TOP_K = 5
+
+# gemini-2.5-flash-lite, USD tren 1M token
+PRICE_IN, PRICE_OUT = 0.10, 0.40
+
+
+def call_cost(tok_in: int, tok_out: int) -> float:
+    return tok_in / 1e6 * PRICE_IN + tok_out / 1e6 * PRICE_OUT
+
+
+def budget(n_per_stratum: int, repeat_subset_per_stratum: int, repeats: int,
+           violation_rate: float, wda_rate: float, judge_runs: int) -> dict:
+    """Chi phi mot vong D1. Moi dong deu truy nguoc ra so luot goi."""
+    main = n_per_stratum * 3
+    extra = repeat_subset_per_stratum * 3 * (repeats - 1)
+    generations = main + extra
+
+    ctx = TOK_SYSTEM + TOK_QUESTION + TOP_K * TOK_PASSAGE
+    gen = call_cost(ctx, TOK_ANSWER)
+    # sua: gui lai ngu canh + cau tra loi hong + ly do tu choi
+    rep = call_cost(ctx + TOK_ANSWER + 100, TOK_ANSWER)
+    # C1 cham faithfulness -> can ca 5 passage
+    c1 = call_cost(ctx + TOK_ANSWER, TOK_JUDGE_OUT)
+    # C2 chi can passage DUOC DAN, khong can ca 5
+    c2 = call_cost(TOK_QUESTION + TOK_ANSWER + TOK_PASSAGE + TOK_SYSTEM, TOK_JUDGE_OUT)
+
+    n_repair = round(generations * violation_rate)
+    n_c1 = generations * judge_runs
+    # C2 chi chay tren ca WDA + nhom chung ghep cap (quyet dinh o Amendment 02)
+    n_c2 = round(generations * wda_rate) * 2 * judge_runs
+
+    rows = [
+        ("sinh cau tra loi", generations, gen),
+        ("sua sau khi bi chan", n_repair, rep),
+        ("judge C1 (chung)", n_c1, c1),
+        ("judge C2 (co muc tieu)", n_c2, c2),
+    ]
+    total = sum(n * c for _, n, c in rows)
+    return {"rows": rows, "total": total, "generations": generations}
+
+
+def budget_table() -> None:
+    section("C. Ngan sach D1 - 300/tang, subset lap 33/tang x3")
+    print(f"   ngu canh/luot = {TOK_SYSTEM} + {TOK_QUESTION} + {TOP_K}x{TOK_PASSAGE} "
+          f"= {TOK_SYSTEM + TOK_QUESTION + TOP_K * TOK_PASSAGE:,} token vao")
+    for wda in (0.10, 0.20, 0.30):
+        b = budget(300, 33, 3, violation_rate=wda, wda_rate=wda, judge_runs=3)
+        print()
+        print(f"   -- gia dinh ty le WDA/vi pham = {wda*100:.0f}% --")
+        for name, n, c in b["rows"]:
+            print(f"      {name:24s} {n:6,d} luot x ${c:.6f} = ${n*c:7.3f}")
+        print(f"      {'TONG':24s} {'':6s}                 = ${b['total']:7.3f}")
+    print()
+    print(f"   Tran PROTOCOL: $12. Sinh: {budget(300,33,3,.2,.2,3)['generations']:,} luot.")
+    print("   -> Rang buoc that KHONG phai tien, ma la KHO: near chi con ~1312 ung vien.")
+
+
 def main() -> int:
     self_check()
     corpus = load("corpus.jsonl")
@@ -221,6 +288,7 @@ def main() -> int:
     a2_heading_vs_body(questions, corpus)
     a3_collision_bins(questions)
     power_tables()
+    budget_table()
     return 0
 
 
