@@ -13,6 +13,7 @@ from __future__ import annotations
 import collections
 import json
 import math
+import random
 import re
 from pathlib import Path
 from statistics import NormalDist
@@ -207,6 +208,9 @@ def self_check() -> None:
         "mau lon hon thi MDE phai nho hon"
     )
     assert collision_bin(2) == "2" and collision_bin(21) == "20+"
+    assert design_effect(300, 300, 0.5) == 1.0, "moi qid mot cum -> khong co lam phat"
+    assert design_effect(300, 100, 0.3) > 1.0, "cum lon hon 1 phai lam phat phuong sai"
+    assert design_effect(300, 100, 0.0) == 1.0, "ICC=0 -> khong lam phat du co cum"
     print("self-check OK")
 
 
@@ -277,6 +281,79 @@ def budget_table() -> None:
     print("   -> Rang buoc that KHONG phai tien, ma la KHO: near chi con ~1312 ung vien.")
 
 
+# ----------------------------------------------------------------- phu thuoc cum
+def design_effect(n: int, clusters: int, icc: float) -> float:
+    return 1 + (n / clusters - 1) * icc
+
+
+def exact_pool_chl(corpus: list[dict]) -> list[dict]:
+    """Passage CHL mang tieu de va cham - ung vien tang `exact` sau Amendment 01."""
+    by_head = collections.defaultdict(list)
+    for row in corpus:
+        by_head[row["heading"]].append(row)
+    out = []
+    for passages in by_head.values():
+        if len({p["doc_num"] for p in passages}) <= 1:
+            continue
+        out.extend(p for p in passages if p.get("status_code") == "CHL")
+    return out
+
+
+def sample_exact(pool: list[dict], n: int, cap_per_doc: int, seed: int = 20260822) -> list[dict]:
+    """Trai deu tieu de truoc, ton trong tran qid/van ban. Tat dinh theo seed."""
+    rnd = random.Random(seed)
+    order = sorted(pool, key=lambda p: (p["doc_num"], p["article"]))   # tat dinh truoc khi tron
+    rnd.shuffle(order)
+
+    per_doc: collections.Counter = collections.Counter()
+    seen_heading: set[str] = set()
+    picked: list[dict] = []
+
+    for allow_repeat_heading in (False, True):     # vong 1 uu tien tieu de moi
+        for p in order:
+            if len(picked) == n:
+                return picked
+            if per_doc[p["doc_num"]] >= cap_per_doc:
+                continue
+            if not allow_repeat_heading and p["heading"] in seen_heading:
+                continue
+            if p in picked:
+                continue
+            picked.append(p)
+            seen_heading.add(p["heading"])
+            per_doc[p["doc_num"]] += 1
+    return picked
+
+
+def cluster_tables(corpus: list[dict]) -> None:
+    section("D1. Tran doc lap theo VAN BAN")
+    pool = exact_pool_chl(corpus)
+    print(f"   exact: {len({p['doc_num'] for p in pool})} van ban co the dong gop  <- TRAN CUNG")
+
+    section("D2. Tran k qid/van ban cho tang `exact` (muc tieu n=300)")
+    print(f"   {'k':>4s} {'lay duoc':>9s} {'van ban':>8s} {'tieu de':>8s} {'m':>5s} {'MDE@ICC.3':>11s}")
+    for cap in (2, 3, 5, 8, 10 ** 6):
+        picked = sample_exact(pool, 300, cap)
+        docs = len({p["doc_num"] for p in picked})
+        heads = len({p["heading"] for p in picked})
+        n = len(picked)
+        eff = n / design_effect(n, docs, 0.30)
+        label = "none" if cap > 1000 else str(cap)
+        print(f"   {label:>4s} {n:9d} {docs:8d} {heads:8d} {n / docs:5.2f} "
+              f"{mde_two_proportions(0.10, eff) * 100:10.1f}pp")
+    print("   -> chon k=3: du 300 qid ma van giu duoc nhieu cum van ban nhat")
+
+    section("D3. MDE theo design effect (nen 10%)")
+    print(f"   {'n':>5s} {'cum':>5s} " + " ".join(f"ICC{i:>5.1f}" for i in (0.1, 0.3, 0.5)))
+    for n, clusters in ((300, 133), (300, 99), (300, 64)):
+        cells = " ".join(
+            f"{mde_two_proportions(0.10, n / design_effect(n, clusters, i)) * 100:7.1f}"
+            for i in (0.1, 0.3, 0.5)
+        )
+        print(f"   {n:5d} {clusters:5d} {cells}  pp")
+    print("   Amendment 03 ghi 7.9pp -- do la truong hop ICC=0, tuc coi 300 qid doc lap.")
+
+
 def main() -> int:
     self_check()
     corpus = load("corpus.jsonl")
@@ -287,6 +364,7 @@ def main() -> int:
     a1_chl_pool(corpus)
     a2_heading_vs_body(questions, corpus)
     a3_collision_bins(questions)
+    cluster_tables(corpus)
     power_tables()
     budget_table()
     return 0
