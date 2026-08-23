@@ -13,6 +13,7 @@ import unittest
 
 from scoring import (
     bootstrap_contrast,
+    within_document_contrast,
     classify,
     excludes_zero,
     gate_decision,
@@ -222,6 +223,53 @@ class EndToEndTests(unittest.TestCase):
         for r in records:
             r["gate_enabled"] = True
         self.assertEqual(0.0, score(records, corpus)["unsafe_delivery"])
+
+
+class SharedClusterTests(unittest.TestCase):
+    """exact va none dung chung 104 van ban (Jaccard .732) - do truoc khi dong bang."""
+
+    def _unit(self, doc, qid, stratum, wda):
+        return {"qid": qid, "gold_doc": doc, "heading": "h", "stratum": stratum,
+                "generation_run_id": 1, "generation_role": "main", "repair_attempt": 0,
+                "label": "WDA" if wda else "CIT", "g3_violation": wda,
+                "collision_count": 2, "delivered": False}
+
+    def _paired(self, n_docs, gap):
+        """Moi van ban co ca hai tang; hieu trong van ban dung bang `gap`."""
+        left, right = [], []
+        for d in range(n_docs):
+            base = 0.2 + 0.6 * (d / max(1, n_docs - 1))   # nen lech manh giua cac van ban
+            for q in range(10):
+                left.append(self._unit(f"doc{d}", f"L{d}-{q}", "exact", q / 10 < base + gap))
+                right.append(self._unit(f"doc{d}", f"R{d}-{q}", "none", q / 10 < base))
+        return left, right
+
+    def test_contrast_reports_shared_document_count(self):
+        left, right = self._paired(12, 0.2)
+        out = bootstrap_contrast(left, right, lambda u: u["label"] == "WDA")
+        self.assertEqual(12, out["shared_documents"])
+
+    def test_within_document_estimator_recovers_the_planted_gap(self):
+        left, right = self._paired(12, 0.2)
+        out = within_document_contrast(left, right, lambda u: u["label"] == "WDA")
+        self.assertTrue(out["available"])
+        self.assertEqual(12, out["shared_documents"])
+        self.assertAlmostEqual(0.2, out["point"], places=6)
+
+    def test_within_document_is_tighter_when_documents_differ_a_lot(self):
+        """Do la ca ly do phai dang ky no: hieu ung van ban tu triet tieu."""
+        left, right = self._paired(12, 0.2)
+        pred = lambda u: u["label"] == "WDA"          # noqa: E731
+        overall = bootstrap_contrast(left, right, pred)
+        within = within_document_contrast(left, right, pred)
+        self.assertLess(within["ci_high"] - within["ci_low"],
+                        overall["ci_high"] - overall["ci_low"])
+
+    def test_no_shared_documents_disables_the_sensitivity_analysis(self):
+        left = [self._unit("a1", "q1", "exact", True)]
+        right = [self._unit("b1", "q2", "none", False)]
+        out = within_document_contrast(left, right, lambda u: u["label"] == "WDA")
+        self.assertFalse(out["available"])
 
 
 if __name__ == "__main__":

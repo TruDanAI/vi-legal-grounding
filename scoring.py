@@ -95,27 +95,39 @@ def gate_decision(labelled: dict, repair_attempt: int, gate_enabled: bool = True
 
 
 # ------------------------------------------------------------- bootstrap 3 tang
+def resample_within_doc(units: list[dict], rng: random.Random) -> list[dict]:
+    """Trong MOT van ban: rut lai qid, roi rut mot luot chay cho tung qid.
+
+    Tach rieng vi ca `three_level_resample` va `bootstrap_contrast` deu can - hai
+    ban sao se phan ky.
+    """
+    if not units:
+        return []
+    by_qid: dict[str, list[dict]] = collections.defaultdict(list)
+    for unit in units:
+        by_qid[unit["qid"]].append(unit)
+    qids = list(by_qid)
+    drawn = []
+    for _ in range(len(qids)):
+        runs = by_qid[qids[rng.randrange(len(qids))]]
+        drawn.append(runs[rng.randrange(len(runs))])
+    return drawn
+
+
 def three_level_resample(units: list[dict], rng: random.Random) -> list[dict]:
     """Rut lai mau: van ban -> qid trong van ban -> luot chay trong qid.
 
     Amendment 04 muc 1: qid cum theo `gold_doc` (300 qid roi vao ~133 van ban),
     nen resample theo qid thoi se cho KTC hep gia tao.
     """
-    by_doc: dict[str, dict[str, list[dict]]] = collections.defaultdict(
-        lambda: collections.defaultdict(list)
-    )
+    by_doc: dict[str, list[dict]] = collections.defaultdict(list)
     for unit in units:
-        by_doc[unit["gold_doc"]][unit["qid"]].append(unit)
+        by_doc[unit["gold_doc"]].append(unit)
 
     docs = list(by_doc)
     drawn: list[dict] = []
     for _ in range(len(docs)):
-        doc = docs[rng.randrange(len(docs))]
-        qids = list(by_doc[doc])
-        for _ in range(len(qids)):
-            qid = qids[rng.randrange(len(qids))]
-            runs = by_doc[doc][qid]
-            drawn.append(runs[rng.randrange(len(runs))])
+        drawn.extend(resample_within_doc(by_doc[docs[rng.randrange(len(docs))]], rng))
     return drawn
 
 
@@ -141,16 +153,71 @@ def excludes_zero(lo: float, hi: float) -> bool:
 
 
 def bootstrap_contrast(left: list[dict], right: list[dict], predicate) -> dict:
-    """KTC cua HIEU giua hai tang. Hai tang la cau hoi khac nhau -> khong ghep cap."""
+    """KTC cua HIEU giua hai tang, rut VAN BAN mot lan cho ca hai ben.
+
+    Do dac truoc khi dong bang: `exact` va `none` dung chung 104 van ban
+    (Jaccard 0,732) - 249/300 qid exact nam trong van ban cung xuat hien o none.
+    Rut hai ben doc lap nhau se pha vo cau truc ghep doi do va lam KTC rong oan.
+    Rut mot lan tren TAP HOP van ban, roi lay ca hai tang tu cac van ban da rut.
+    """
     rng = random.Random(RNG_SEED)
+    left_by_doc = collections.defaultdict(list)
+    right_by_doc = collections.defaultdict(list)
+    for unit in left:
+        left_by_doc[unit["gold_doc"]].append(unit)
+    for unit in right:
+        right_by_doc[unit["gold_doc"]].append(unit)
+    docs = sorted(set(left_by_doc) | set(right_by_doc))
+
     diffs = []
     for _ in range(RESAMPLES):
-        a = rate(three_level_resample(left, rng), predicate)
-        b = rate(three_level_resample(right, rng), predicate)
-        diffs.append(a - b)
+        drawn = [docs[rng.randrange(len(docs))] for _ in range(len(docs))]
+        a = [u for d in drawn for u in resample_within_doc(left_by_doc.get(d, []), rng)]
+        b = [u for d in drawn for u in resample_within_doc(right_by_doc.get(d, []), rng)]
+        if not a or not b:
+            continue
+        diffs.append(rate(a, predicate) - rate(b, predicate))
+
     lo, hi = ci(diffs)
     return {
         "point": rate(left, predicate) - rate(right, predicate),
+        "ci_low": lo,
+        "ci_high": hi,
+        "claimable": excludes_zero(lo, hi),
+        "shared_documents": len(set(left_by_doc) & set(right_by_doc)),
+    }
+
+
+def within_document_contrast(left: list[dict], right: list[dict], predicate) -> dict:
+    """Phan tich do nhay GHEP TRONG CUNG VAN BAN - dang ky truoc, khong phai hau kiem.
+
+    Chi dung van ban CO CA hai tang. Moi hieu ung o muc van ban (linh vuc, loi
+    soan thao, do dai) tu triet tieu. Neu uoc luong nay lech xa uoc luong chinh
+    thi chenh lech giua hai tang mot phan la do khac biet giua cac van ban, khong
+    phai do va cham tieu de.
+    """
+    left_by_doc = collections.defaultdict(list)
+    right_by_doc = collections.defaultdict(list)
+    for unit in left:
+        left_by_doc[unit["gold_doc"]].append(unit)
+    for unit in right:
+        right_by_doc[unit["gold_doc"]].append(unit)
+    shared = sorted(set(left_by_doc) & set(right_by_doc))
+    if not shared:
+        return {"available": False, "shared_documents": 0}
+
+    per_doc = [rate(left_by_doc[d], predicate) - rate(right_by_doc[d], predicate)
+               for d in shared]
+    rng = random.Random(RNG_SEED)
+    draws = []
+    for _ in range(RESAMPLES):
+        sample = [per_doc[rng.randrange(len(per_doc))] for _ in range(len(per_doc))]
+        draws.append(sum(sample) / len(sample))
+    lo, hi = ci(draws)
+    return {
+        "available": True,
+        "shared_documents": len(shared),
+        "point": sum(per_doc) / len(per_doc),
         "ci_low": lo,
         "ci_high": hi,
         "claimable": excludes_zero(lo, hi),
@@ -239,6 +306,8 @@ def score(records: list[dict], corpus_index: dict) -> dict:
     left, right = (by_stratum.get(s, []) for s in PRIMARY_CONTRAST)
     if left and right:
         report["H1_primary"] = bootstrap_contrast(left, right, is_wda)
+        # Dang ky TRUOC, khong phai hau kiem: hai tang dung chung phan lon van ban.
+        report["H1_within_document"] = within_document_contrast(left, right, is_wda)
 
     # Amendment 04 muc 3: mau so chinh cua H4' la g3_violation; WDA la lat cat.
     g3_units = [u for u in main if u["g3_violation"]]

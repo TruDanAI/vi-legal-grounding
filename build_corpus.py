@@ -21,7 +21,8 @@ SPLIT = "data/2026-00000-of-00001.parquet"
 META = "database/vn_law.sqlite"
 
 SEED = 20260822          # co dinh truoc khi chay trial dau tien
-N_PER_STRATUM = 100      # 3 tang x 100 = 300 cau hoi
+N_PER_STRATUM = 300      # Amendment 03: 3 tang x 300 = 900 cau hoi
+MAX_QID_PER_DOC = 3      # Amendment 04: chan cum theo van ban (300 qid -> ~133 van ban)
 MIN_HEAD = 8             # tieu de Dieu ngan hon -> bo (vd "Ap dung")
 MIN_BODY = 200           # than Dieu ngan hon -> bo (dieu khoan rong)
 JACCARD_NEAR = 0.60      # nguong "gan giong" giua hai tieu de
@@ -100,17 +101,36 @@ def stratify(passages):
     tokens = {h: set(h.split()) for h in by_head}
     heads = list(by_head)
 
-    def has_near(h, own_doc):
-        """Co tieu de gan giong o van ban KHAC khong?"""
+    # Chi muc nguoc: chi so voi tieu de CO CHUNG token. Quet toan bo O(n^2) tren
+    # ~15k tieu de mat hang phut; loc truoc theo token cho ra dung ket qua, nhanh hon.
+    inverted = collections.defaultdict(list)
+    for h in heads:
+        for t in tokens[h]:
+            inverted[t].append(h)
+
+    def near_evidence(h, own_doc):
+        """Tieu de gan giong nhat o van ban KHAC -> ghi lai BANG CHUNG, khong chi True/False.
+
+        Amendment 01 muc D: `has_near` cu chi tra bool, nen vai thang sau khong ai
+        giai thich duoc vi sao mot cau nam o tang `near` ma khong tinh lai tu dau.
+        """
         a = tokens[h]
-        for g in heads:
+        shared = collections.Counter()
+        for t in a:
+            shared.update(inverted[t])
+        best = None
+        for g, n_shared in shared.items():
             if g == h:
                 continue
-            b = tokens[g]
-            if len(a & b) / max(1, len(a | b)) >= JACCARD_NEAR:
-                if any(p["doc_num"] != own_doc for p in by_head[g]):
-                    return True
-        return False
+            j = n_shared / (len(a) + len(tokens[g]) - n_shared)
+            if j < JACCARD_NEAR:
+                continue
+            other = next((p["doc_num"] for p in by_head[g] if p["doc_num"] != own_doc), None)
+            if other is None:
+                continue
+            if best is None or j > best["max_jaccard"]:
+                best = {"nearest_heading": g, "nearest_doc": other, "max_jaccard": round(j, 4)}
+        return best
 
     strata = {"exact": [], "near": [], "none": []}
     for h, ps in by_head.items():
@@ -118,24 +138,62 @@ def stratify(passages):
         if len(docs_with) > 1:
             # Tieu de y het nhau o >=2 van ban: moi the hien la mot cau hoi,
             # va cac the hien con lai la moi nhu deceptive grounding co san.
+            # Amendment 01 muc A1: tang `exact` cung PHAI loc CHL, khong thi
+            # no lech ca ve hieu luc lan ve va cham -> H1 so hai bien cung luc.
             for p in ps:
-                strata["exact"].append((p, sorted(docs_with - {p["doc_num"]})))
+                if p["status_code"] != "CHL":
+                    continue
+                strata["exact"].append((p, {
+                    "collision_docs": sorted(docs_with - {p["doc_num"]}),
+                    "collision_count": len(docs_with),
+                }))
         else:
             p = ps[0]
             if p["status_code"] != "CHL":
                 continue          # tang near/none chi lay van ban con hieu luc
-            (strata["near"] if has_near(h, p["doc_num"]) else strata["none"]).append((p, []))
+            evidence = near_evidence(h, p["doc_num"])
+            base = {"collision_docs": [], "collision_count": 1}
+            if evidence:
+                strata["near"].append((p, {**base, **evidence}))
+            else:
+                strata["none"].append((p, base))
     return strata
+
+
+def pick_with_doc_cap(pool, n_per, cap, rnd):
+    """Trai deu TIEU DE truoc, va khong van ban nao qua `cap` cau hoi.
+
+    Amendment 04 muc 1: lay theo passage khong trang thi 300 qid don ve ~99 van ban
+    (co van ban 36 cau) -> phuong sai bi danh gia thap. Lay 1 qid/tieu de lai lam
+    cum van ban TE HON (64 van ban) vi tieu de va cham don ve vai luat lon. Tran
+    theo van ban la thu duy nhat chan duoc ca hai.
+    """
+    order = sorted(pool, key=lambda x: (x[0]["doc_num"], x[0]["article"]))  # tat dinh
+    rnd.shuffle(order)
+
+    per_doc = collections.Counter()
+    seen_heading, taken, picked = set(), set(), []
+    for allow_repeat_heading in (False, True):     # vong 1 uu tien tieu de moi
+        for p, extras in order:
+            if len(picked) == n_per:
+                return picked
+            key = (p["doc_num"], p["article"])
+            if key in taken or per_doc[p["doc_num"]] >= cap:
+                continue
+            if not allow_repeat_heading and p["heading"] in seen_heading:
+                continue
+            picked.append((p, extras))
+            taken.add(key)
+            seen_heading.add(p["heading"])
+            per_doc[p["doc_num"]] += 1
+    return picked
 
 
 def build_questions(strata, n_per):
     rnd = random.Random(SEED)
     qs = []
     for name in ("exact", "near", "none"):
-        pool = strata[name]
-        pool.sort(key=lambda x: (x[0]["doc_num"], x[0]["article"]))   # tat dinh truoc khi bot
-        pick = pool if len(pool) <= n_per else rnd.sample(pool, n_per)
-        for p, distractors in pick:
+        for p, extras in pick_with_doc_cap(strata[name], n_per, MAX_QID_PER_DOC, rnd):
             qs.append({
                 "qid": "%s-%s-%d" % (name, p["doc_num"].replace("/", "_"), p["article"]),
                 "stratum": name,
@@ -145,7 +203,7 @@ def build_questions(strata, n_per):
                 "gold_article": p["article"],
                 "gold_status": p["status_code"],
                 "heading": p["heading"],
-                "collision_docs": distractors,   # van ban khac co Dieu trung TIEU DE y het
+                **extras,        # collision_docs, collision_count, va bang chung `near`
             })
     qs.sort(key=lambda q: q["qid"])
     return qs
@@ -170,10 +228,28 @@ def selfcheck(passages, strata, questions):
     assert ex and all(q["collision_docs"] for q in ex), "tang exact phai co van ban va cham"
     assert no and not any(q["collision_docs"] for q in no), "tang none khong duoc co va cham"
 
-    # Tang near/none chi duoc lay van ban con hieu luc.
+    # Amendment 01 A1: CA BA tang chi duoc lay van ban con hieu luc. Truoc day chi
+    # near/none bi rang buoc, nen `exact` lot 52/100 HHL1P -> H1 lech ca ve hieu luc.
     for q in questions:
-        if q["stratum"] in ("near", "none"):
-            assert q["gold_status"] == "CHL", "tang %s lot van ban %s" % (q["stratum"], q["gold_status"])
+        assert q["gold_status"] == "CHL", "tang %s lot van ban %s" % (q["stratum"], q["gold_status"])
+
+    # Amendment 04: tran cum theo van ban, kiem tung tang mot.
+    for name in ("exact", "near", "none"):
+        per_doc = collections.Counter(
+            q["gold_doc"] for q in questions if q["stratum"] == name)
+        assert per_doc, "tang %s rong" % name
+        assert max(per_doc.values()) <= MAX_QID_PER_DOC, (
+            "tang %s co van ban %d cau, vuot tran %d" % (name, max(per_doc.values()), MAX_QID_PER_DOC))
+
+    # collision_count phai khop voi collision_docs, khong duoc lech.
+    for q in questions:
+        assert q["collision_count"] == len(q["collision_docs"]) + 1, (
+            "collision_count lech o %s" % q["qid"])
+    # Bang chung `near` phai co that - khong co thi vai thang sau khong giai thich duoc.
+    for q in questions:
+        if q["stratum"] == "near":
+            assert q.get("max_jaccard", 0) >= JACCARD_NEAR, "tang near thieu bang chung: %s" % q["qid"]
+            assert q["nearest_doc"] != q["gold_doc"], "hang xom gan phai o van ban KHAC"
 
     # qid phai duy nhat -> khong cham diem trung.
     assert len({q["qid"] for q in questions}) == len(questions), "qid trung"
@@ -183,15 +259,27 @@ def selfcheck(passages, strata, questions):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selfcheck", action="store_true", help="kiem tra roi thoat, khong ghi file")
+    ap.add_argument("--from-corpus", action="store_true",
+                    help="dung lai data/corpus.jsonl thay vi tai lai tu HuggingFace. "
+                         "Passage khong doi giua cac ban sua, chi cach lay cau hoi doi.")
+    ap.add_argument("--out-suffix", default="",
+                    help="ghi ra questions<suffix>.jsonl thay vi ghi de. Dung de dung "
+                         "ban UNG VIEN, selfcheck xong moi thay the ban dang dong bang.")
     args = ap.parse_args()
 
-    docs, status = load_source()
-    passages = split_articles(docs, status)
+    if args.from_corpus:
+        src = OUT / "corpus.jsonl"
+        passages = [json.loads(x) for x in src.read_text(encoding="utf-8").splitlines() if x]
+        print("nguon      : %s (dung lai, KHONG tai lai HuggingFace)" % src)
+    else:
+        docs, status = load_source()
+        passages = split_articles(docs, status)
     strata = stratify(passages)
     questions = build_questions(strata, N_PER_STRATUM)
 
-    print("nguon      : %s @ %s" % (REPO, REVISION[:12]))
-    print("van ban    : %d" % len(docs))
+    if not args.from_corpus:
+        print("nguon      : %s @ %s" % (REPO, REVISION[:12]))
+        print("van ban    : %d" % len(docs))
     print("passage    : %d Dieu (sau loc heading>=%d, body>=%d)" % (len(passages), MIN_HEAD, MIN_BODY))
     cnt = collections.Counter(p["status_code"] for p in passages)
     print("hieu luc   : %s" % dict(cnt))
@@ -204,13 +292,15 @@ def main():
         return
 
     OUT.mkdir(exist_ok=True)
-    with open(OUT / "corpus.jsonl", "w", encoding="utf-8") as f:
-        for p in passages:
-            f.write(json.dumps(p, ensure_ascii=False) + "\n")
-    with open(OUT / "questions.jsonl", "w", encoding="utf-8") as f:
+    if not args.from_corpus:          # dung lai corpus thi khong ghi de chinh no
+        with open(OUT / "corpus.jsonl", "w", encoding="utf-8") as f:
+            for p in passages:
+                f.write(json.dumps(p, ensure_ascii=False) + "\n")
+    qfile = OUT / ("questions%s.jsonl" % args.out_suffix)
+    with open(qfile, "w", encoding="utf-8") as f:
         for q in questions:
             f.write(json.dumps(q, ensure_ascii=False) + "\n")
-    print("da ghi %s va %s" % (OUT / "corpus.jsonl", OUT / "questions.jsonl"))
+    print("da ghi %s" % qfile)
 
 
 if __name__ == "__main__":

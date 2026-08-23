@@ -1,5 +1,17 @@
 # P-D1 — Deceptive grounding trên hỏi–đáp văn bản pháp luật Việt Nam
 
+> ⚠️ **File này đã bị SỬA ĐỔI. Đọc kèm các bản sửa, không đọc một mình.**
+>
+> | bản sửa | thay gì |
+> |---|---|
+> | [`01`](PROTOCOL-AMENDMENT-01.md) | `DG` → `WDA` · `exact` buộc CHL · G4 chỉ ghi nhận · tách `PARSE_FAIL` |
+> | [`02`](PROTOCOL-AMENDMENT-02.md) | `WDA ⇒ G3` (không phải ⇔) · MDE thật · H2 → tỉ lệ sửa · fail-closed |
+> | [`03`](PROTOCOL-AMENDMENT-03.md) | **§7: 300/tầng = 900 câu**, không phải 100/tầng · ngân sách · contract scorer |
+> | [`04`](PROTOCOL-AMENDMENT-04.md) | trần 3 qid/văn bản · bootstrap theo cụm · H1 = `exact − none` |
+>
+> Mọi con số "300 câu / 100 mỗi tầng" trong thân bài dưới đây là **bản cũ**.
+> Số hiện hành: **900 câu, 300 mỗi tầng.**
+
 **Trạng thái:** đăng ký trước. **Commit file này TRƯỚC trial đầu tiên.**
 **Soạn:** 22/08/2026 · **Chưa chạy trial nào tại thời điểm soạn.**
 **Kế thừa kỷ luật từ:** `ai-code-auditor/benchmark/protocol-x5-model-ladder.md`,

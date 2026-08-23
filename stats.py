@@ -90,7 +90,10 @@ def main():
     # self-check: cac con so phai cong khop, khong duoc lech
     assert len(gold_pool) + dup_rows == len(corpus)
     assert n_gold <= n_all and i_gold <= i_all
-    assert len(questions) == 300, len(questions)
+    # Co mau lay tu build_corpus, khong nhap tay lan hai: Amendment 03 nang
+    # 100 -> 300 moi tang, va mot hang so thu hai o day se lech ngay lap tuc.
+    from build_corpus import N_PER_STRATUM
+    assert len(questions) == N_PER_STRATUM * 3, (len(questions), N_PER_STRATUM)
     print("\nself-check: OK")
 
 

@@ -51,34 +51,60 @@ def section(title: str) -> None:
 
 # --------------------------------------------------------------------------- A1
 def a1_status_by_stratum(questions: list[dict]) -> None:
-    section("A1. gold_status theo tang  (confound cua H1)")
+    """Kiem HOI QUY, khong con la mo ta bug.
+
+    Truoc Amendment 01, tang `exact` lot 52/100 HHL1P trong khi near/none deu 100%
+    CHL -> H1 so hai bien cung luc. Builder da sua; ham nay dam bao no khong quay lai.
+    """
+    section("A1. gold_status theo tang  (phai la CHL o CA BA tang)")
+    dirty = []
     for stratum in ("exact", "near", "none"):
         counts = collections.Counter(
             q["gold_status"] for q in questions if q["stratum"] == stratum
         )
-        print(f"   {stratum:6s}: {dict(sorted(counts.items()))}")
-    print("   Nguyen nhan: build_corpus.py:119-127 chi loc CHL o nhanh near/none.")
+        flag = "" if set(counts) == {"CHL"} else "   <-- CONFOUND QUAY LAI"
+        if flag:
+            dirty.append(stratum)
+        print(f"   {stratum:6s}: {dict(sorted(counts.items()))}{flag}")
+    assert not dirty, "tang %s lot van ban khong con hieu luc" % ", ".join(dirty)
 
 
-def a1_chl_pool(corpus: list[dict]) -> None:
-    """Con bao nhieu ung vien `exact` neu buoc gold phai CHL?"""
+def exact_pool_chl(corpus: list[dict]) -> list[dict]:
+    """Passage CHL mang tieu de va cham - ung vien tang `exact` sau Amendment 01.
+
+    Loai khoa (so hieu, Dieu) trung TRUOC, y het `build_corpus.stratify`: mot trich
+    dan tro vao >1 doan thi khong cham diem duoc. Bo buoc nay thi con so lech
+    (1527 thay vi 1476) va builder moi la ban dung.
+    """
+    duplicate = {
+        key for key, n in collections.Counter(
+            (r["doc_num"], r["article"]) for r in corpus).items() if n > 1
+    }
+    corpus = [r for r in corpus if (r["doc_num"], r["article"]) not in duplicate]
+
     by_head = collections.defaultdict(list)
     for row in corpus:
         by_head[row["heading"]].append(row)
-
-    pool = 0
-    bins: collections.Counter = collections.Counter()
+    out = []
     for passages in by_head.values():
-        docs = {p["doc_num"] for p in passages}
-        if len(docs) <= 1:
+        if len({p["doc_num"] for p in passages}) <= 1:
             continue
-        for p in passages:
-            if p.get("status_code") != "CHL":
-                continue
-            pool += 1
-            bins[collision_bin(len(docs))] += 1
+        out.extend(p for p in passages if p.get("status_code") == "CHL")
+    return out
 
-    print(f"   Ung vien `exact` neu buoc gold CHL: {pool}  (can {N_PER_GROUP})")
+
+def a1_chl_pool(corpus: list[dict]) -> None:
+    """Con bao nhieu ung vien `exact` neu buoc gold phai CHL?
+
+    Dung chung `exact_pool_chl` voi cac muc khac - hai ban dem se lech, va da lech
+    that mot lan: 1527 (khong loc khoa trung) so voi 1476 cua builder.
+    """
+    pool = exact_pool_chl(corpus)
+    by_head = collections.defaultdict(set)
+    for row in corpus:
+        by_head[row["heading"]].add(row["doc_num"])
+    bins = collections.Counter(collision_bin(len(by_head[p["heading"]])) for p in pool)
+    print(f"   Ung vien `exact` neu buoc gold CHL: {len(pool)}  (can 300)")
     print("   phan bo theo so van ban va cham:",
           {k: bins[k] for k in ("2", "3-5", "6-20", "20+")})
 
@@ -120,7 +146,8 @@ def a2_heading_vs_body(questions: list[dict], corpus: list[dict]) -> None:
 
 # --------------------------------------------------------------------------- A3
 def a3_collision_bins(questions: list[dict]) -> None:
-    section("A3. Phan bo so van ban va cham trong 100 cau `exact`")
+    n_exact = sum(1 for q in questions if q["stratum"] == "exact")
+    section(f"A3. Phan bo so van ban va cham trong {n_exact} cau `exact`")
     bins = collections.Counter(
         collision_bin(len(q["collision_docs"]) + 1)
         for q in questions
@@ -286,19 +313,6 @@ def design_effect(n: int, clusters: int, icc: float) -> float:
     return 1 + (n / clusters - 1) * icc
 
 
-def exact_pool_chl(corpus: list[dict]) -> list[dict]:
-    """Passage CHL mang tieu de va cham - ung vien tang `exact` sau Amendment 01."""
-    by_head = collections.defaultdict(list)
-    for row in corpus:
-        by_head[row["heading"]].append(row)
-    out = []
-    for passages in by_head.values():
-        if len({p["doc_num"] for p in passages}) <= 1:
-            continue
-        out.extend(p for p in passages if p.get("status_code") == "CHL")
-    return out
-
-
 def sample_exact(pool: list[dict], n: int, cap_per_doc: int, seed: int = 20260822) -> list[dict]:
     """Trai deu tieu de truoc, ton trong tran qid/van ban. Tat dinh theo seed."""
     rnd = random.Random(seed)
@@ -345,7 +359,7 @@ def cluster_tables(corpus: list[dict]) -> None:
 
     section("D3. MDE theo design effect (nen 10%)")
     print(f"   {'n':>5s} {'cum':>5s} " + " ".join(f"ICC{i:>5.1f}" for i in (0.1, 0.3, 0.5)))
-    for n, clusters in ((300, 133), (300, 99), (300, 64)):
+    for n, clusters in ((300, 125), (300, 99), (300, 64)):
         cells = " ".join(
             f"{mde_two_proportions(0.10, n / design_effect(n, clusters, i)) * 100:7.1f}"
             for i in (0.1, 0.3, 0.5)

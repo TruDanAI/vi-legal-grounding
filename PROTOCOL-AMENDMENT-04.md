@@ -31,7 +31,7 @@ MDE hiệu chỉnh theo *design effect* `DE = 1 + (m−1)·ICC`, nền 10%:
 
 | n danh nghĩa | cụm (văn bản) | ICC 0,1 | ICC 0,3 | ICC 0,5 |
 |---|---|---|---|---|
-| 300 | 133 *(k=3)* | 8,5 pp | **9,5 pp** | 10,5 pp |
+| 300 | 125 *(k=3)* | 8,5 pp | **9,7 pp** | 10,7 pp |
 | 300 | 99 *(không trần, hiện tại)* | 8,8 pp | **10,4 pp** | 11,8 pp |
 | 300 | 64 | 9,5 pp | 12,1 pp | 14,5 pp |
 
@@ -44,12 +44,12 @@ Trần **3 `qid` mỗi văn bản**, ưu tiên trải đều tiêu đề trướ
 
 | trần k | lấy được | văn bản | tiêu đề | m | MDE @ICC 0,3 |
 |---|---|---|---|---|---|
-| 2 | 280 | **151** *(trần cứng)* | 177 | 1,85 | 9,4 pp |
-| **3** ✅ | **300** | **133** | **221** | 2,26 | **9,5 pp** |
-| 5 | 300 | 105 | 296 | 2,86 | 10,2 pp |
+| 2 | 280 | **151** *(trần cứng)* | 173 | 1,85 | 9,4 pp |
+| **3** ✅ | **300** | **125** | **222** | 2,40 | **9,7 pp** |
+| 5 | 300 | 107 | 295 | 2,80 | 10,1 pp |
 | không trần | 300 | 77 | 300 | 3,90 | 11,3 pp |
 
-`k=3` là điểm duy nhất đạt đủ 300 mà vẫn giữ được 133 cụm. `k=2` chạm đúng trần cứng
+`k=3` là điểm duy nhất đạt đủ 300 mà vẫn giữ được 125 cụm. `k=2` chạm đúng trần cứng
 nhưng chỉ được 280.
 
 ### Suy diễn phải theo cụm
@@ -118,7 +118,61 @@ của Gemini** trong chính lô thử, rồi cập nhật lại bảng ngân sá
 
 ---
 
-## 6. Thứ tự còn lại
+## 6. Ba kiểm tra trước khi đóng băng — kết quả
+
+**(1) Cùng trần k=3 cho cả ba tầng, n=300** *(số của bộ ứng viên đã dựng)*:
+
+| tầng | pool | n | văn bản | tiêu đề | max/văn bản | `gold_status` |
+|---|---|---|---|---|---|---|
+| `exact` | 1.476 | 300 | 125 | 222 | 3 | 300 CHL |
+| `near` | 1.312 | 300 | 117 | 300 | 3 | 300 CHL |
+| `none` | 4.506 | 300 | 109 | 300 | 3 | 300 CHL |
+
+**(2) Chồng lấn `gold_doc` giữa `exact` và `none`: 100/125 và 100/109 văn bản,
+Jaccard 0,746.** Rất lớn — nên:
+
+- **Sửa suy diễn:** `bootstrap_contrast` rút **tập hợp văn bản một lần** rồi lấy cả hai
+  tầng từ đó, thay vì rút hai bên độc lập. Rút độc lập sẽ phá cấu trúc ghép đôi và làm
+  KTC rộng oan.
+- **Đăng ký trước phân tích độ nhạy trong-cùng-văn-bản** (`within_document_contrast`):
+  chỉ dùng 100 văn bản có cả hai tầng, mọi hiệu ứng mức văn bản tự triệt tiêu. Nếu ước
+  lượng này lệch xa ước lượng chính thì chênh lệch giữa hai tầng một phần do khác biệt
+  giữa các văn bản, không phải do va chạm tiêu đề.
+
+**(3) Đóng băng có kiểm soát:** đã hash và snapshot bộ 300 cũ
+(`data/snapshots/pre-900-freeze.sha256`, `questions-300-pre900.jsonl`), dựng bộ 900 ra
+**file ứng viên** trước, selfcheck xong mới thay thế.
+
+### Số A2 tính lại trên bộ 900 đã đóng băng — kết luận mạnh hơn
+
+Amendment 01/02 trích A2 từ bộ 100 câu cũ. Trên bộ 900 mới:
+
+| | bộ 100 cũ | **bộ 900 đã đóng băng** |
+|---|---|---|
+| số cặp | 2.969 | **9.871** |
+| Jaccard trung vị | 0,291 | **0,267** |
+| tỉ lệ < 0,30 | 54,1% | **65,6%** |
+| tỉ lệ > 0,70 | 3,2% | **1,1%** |
+
+Luận điểm *"cùng tiêu đề ≠ cùng nội dung"* mạnh lên, không yếu đi. Trích số **bộ 900**
+trong luận văn, không trích số cũ.
+
+### Đính chính số của Amendment 01
+
+Amendment 01 ghi pool `exact` sau lọc CHL là **1.527**. Sai: `amendment_stats.py` khi đó
+chưa loại 316 khoá `(số hiệu, Điều)` trùng như `build_corpus.stratify` vẫn làm. Số đúng
+là **1.476**. Script đã sửa để dùng chung một hàm.
+
+### Cấm dùng ICC quan sát được để tính MDE hậu kiểm
+
+`ICC` đo từ dữ liệu thật chỉ để **mô tả** mức phụ thuộc cụm và báo cáo design effect.
+**Không** được thay vào công thức MDE rồi tuyên bố "thí nghiệm đủ/không đủ power" sau
+khi đã thấy kết quả — đó là power hậu kiểm, một lỗi thống kê đã biết. Suy diễn dùng
+**cluster bootstrap**, không dùng MDE.
+
+---
+
+## 7. Thứ tự còn lại
 
 ```
 Amendment 04 (file này)
