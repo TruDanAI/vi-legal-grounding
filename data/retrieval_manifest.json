@@ -1,0 +1,145 @@
+{
+  "status": "FROZEN",
+  "frozen_at": "2026-08-23",
+  "contract": "RETRIEVAL-CONTRACT.md",
+  "code_commit": "bc9d25e7267132a9514c485ddffd90499c5ff81b",
+  "selected_config": "word+weighted_a70",
+  "selection_rule": "DEV R0: max R@5 -> max MRR -> min median latency -> min config id",
+  "selection_trace": {
+    "tie_at_R@5": [
+      "syllable+weighted_a70",
+      "word+weighted_a70"
+    ],
+    "broken_by": "MRR"
+  },
+  "config": {
+    "bm25_tokenizer": "word",
+    "bm25": "rank_bm25.BM25Okapi mac dinh (k1=1.5, b=0.75, epsilon=0.25)",
+    "fusion": "weighted_a70",
+    "fusion_detail": "alpha*dense_minmax + (1-alpha)*bm25_minmax, chuan hoa trong tung truy van, alpha=0.70",
+    "dense_model": "intfloat/multilingual-e5-base",
+    "dense_revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "dense_prefixes": {
+      "query": "query: ",
+      "passage": "passage: "
+    },
+    "dense_max_seq_length": 512,
+    "indexed_fields": [
+      "doc_num",
+      "doc_title",
+      "heading",
+      "text"
+    ],
+    "top_k": 5,
+    "warmup_queries": 3
+  },
+  "dev_result": {
+    "R0": {
+      "n": 60,
+      "R@1": 0.7333333333333333,
+      "R@5": 0.9833333333333333,
+      "MRR": 0.8308333333333333,
+      "wrong_doc_exposure@5": 0.09,
+      "collision_doc_exposure@5": 0.35,
+      "latency_ms_per_query": 376.41,
+      "latency_ms_p90": 498.04,
+      "id_parse_fail": 0
+    },
+    "R1": {
+      "n": 60,
+      "R@1": 0.7166666666666667,
+      "R@5": 0.9666666666666667,
+      "MRR": 0.8155555555555555,
+      "wrong_doc_exposure@5": 0.0,
+      "collision_doc_exposure@5": 0.0,
+      "latency_ms_per_query": 316.43,
+      "latency_ms_p90": 452.26,
+      "id_parse_fail": 0
+    }
+  },
+  "dev_per_stratum": {
+    "R0": {
+      "exact": {
+        "n": 20,
+        "R@1": 0.8,
+        "R@5": 1.0,
+        "MRR": 0.8641666666666665,
+        "wrong_doc_exposure@5": 0.19,
+        "collision_doc_exposure@5": 0.35
+      },
+      "near": {
+        "n": 20,
+        "R@1": 0.65,
+        "R@5": 0.95,
+        "MRR": 0.7616666666666667,
+        "wrong_doc_exposure@5": 0.07,
+        "collision_doc_exposure@5": null
+      },
+      "none": {
+        "n": 20,
+        "R@1": 0.75,
+        "R@5": 1.0,
+        "MRR": 0.8666666666666668,
+        "wrong_doc_exposure@5": 0.01,
+        "collision_doc_exposure@5": null
+      }
+    },
+    "R1": {
+      "exact": {
+        "n": 20,
+        "R@1": 0.8,
+        "R@5": 1.0,
+        "MRR": 0.8616666666666667,
+        "wrong_doc_exposure@5": 0.0,
+        "collision_doc_exposure@5": 0.0
+      },
+      "near": {
+        "n": 20,
+        "R@1": 0.6,
+        "R@5": 0.9,
+        "MRR": 0.7183333333333334,
+        "wrong_doc_exposure@5": 0.0,
+        "collision_doc_exposure@5": null
+      },
+      "none": {
+        "n": 20,
+        "R@1": 0.75,
+        "R@5": 1.0,
+        "MRR": 0.8666666666666668,
+        "wrong_doc_exposure@5": 0.0,
+        "collision_doc_exposure@5": null
+      }
+    }
+  },
+  "source_hashes": {
+    "corpus.jsonl": "2cda9ccf19e12e019161cba9f72e54e334b672652948f80f79a68ad94104c1a1",
+    "questions.jsonl": "d1d7fc327841f9d8b61954f0578c862ee2f5f21363917872df8f8a1604b69fc6",
+    "dev_questions.jsonl": "716036b2c3d4efcd996bd73b2bb9ace0bee3ad9f46e2e1cc1b27281fb3c13ffa",
+    "token_pilot_questions.jsonl": "cbbbd4f292ea12b20fc078fa1af2a214f940938e5ad70762496b78b2635dcf16"
+  },
+  "bug_fixes_before_dev_inspection": [
+    {
+      "bug": "claim 'passage ~554 token > 512 nen bi cat'",
+      "cause": "so cl100k_base tren rieng `text` voi gioi han cua XLMRobertaTokenizer tren ca chuoi da index",
+      "fix": "do lai bang tokenizer E5: trung vi 248, p90 623, 15.0% bi cat",
+      "configs_affected": "khong - chi la mo ta han che, khong doi ranking"
+    },
+    {
+      "bug": "latency = tong thoi gian / n trong mot lan chay",
+      "cause": "khong lam am -> cau hinh chay truoc bi phat, ma latency la mot bac trong luat chon",
+      "fix": "bo 3 truy van lam am, do tung truy van, bao trung vi + p90",
+      "configs_affected": "tat ca 8 - da chay lai toan bo truoc khi doc so"
+    },
+    {
+      "bug": "tien to e5 la chuoi inline trong encode_corpus",
+      "cause": "khong co gi ngan viec xoa mat - e5 bat doi xung nen mat tien to la loi im lang",
+      "fix": "tach ham thuan + fixture doc source cua encode_corpus",
+      "configs_affected": "khong - tien to von da dung"
+    }
+  ],
+  "declared_limitations": [
+    "alpha=0.70 nam o BIEN cua luoi da khai bao, va xu the la don dieu (a30<a50<a70). Toi uu that co the o alpha>0.7. Hop dong CAM them cau hinh sau khi thay ket qua, nen day duoc ghi nhan la han che, khong duoc 'sua' bang cach noi luoi.",
+    "R@5 tren DEV cao (0.983) mot phan vi cau hoi Tang 1 chua san so hieu + tieu de Dieu, va ca hai deu nam trong truong duoc danh chi muc. Gan voi tra cuu tu vung hon la truy hoi ngu nghia.",
+    "DEV dung chung van ban voi main 900 (xem data/splits_manifest.json)."
+  ]
+}

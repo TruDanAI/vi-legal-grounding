@@ -1,4 +1,17 @@
-data/
+# Bulk: kho 38MB va vector dense - dung lai duoc bang build_corpus.py / retrieval.py
+data/*
+!data/questions.jsonl
+!data/dev_questions.jsonl
+!data/token_pilot_questions.jsonl
+!data/splits_manifest.json
+!data/retrieval_manifest.json
+!data/retrieval_dev.json
+!data/snapshots/
+data/snapshots/*
+!data/snapshots/*.sha256
+!data/snapshots/*.jsonl
+!data/snapshots/*.json
+
 __pycache__/
 *.pyc
 runs/

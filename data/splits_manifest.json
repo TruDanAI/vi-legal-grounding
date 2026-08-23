@@ -1,0 +1,38 @@
+{
+  "split_seed": 20260824,
+  "max_qid_per_doc": 1,
+  "sets": {
+    "main": {
+      "n": 900,
+      "file": "questions.jsonl",
+      "sha256": "d1d7fc327841f9d8b61954f0578c862ee2f5f21363917872df8f8a1604b69fc6"
+    },
+    "dev": {
+      "n": 60,
+      "per_stratum": {
+        "exact": 20,
+        "near": 20,
+        "none": 20
+      },
+      "file": "dev_questions.jsonl",
+      "sha256": "716036b2c3d4efcd996bd73b2bb9ace0bee3ad9f46e2e1cc1b27281fb3c13ffa"
+    },
+    "token_pilot": {
+      "n": 20,
+      "per_stratum": {
+        "exact": 7,
+        "near": 7,
+        "none": 6
+      },
+      "file": "token_pilot_questions.jsonl",
+      "sha256": "cbbbd4f292ea12b20fc078fa1af2a214f940938e5ad70762496b78b2635dcf16"
+    }
+  },
+  "disjointness": "khoa (so hieu, Dieu) roi nhau hoan toan giua ca ba bo",
+  "known_limitation_document_overlap": "DEV dung chung VAN BAN voi main 900 (48/48 van ban). Roi nhau o muc van ban la BAT KHA THI: 159 van ban chua dung chi con 26 passage CHL trong 9 van ban, khong du cho 60 cau DEV. Rui ro con lai la nho vi sieu tham so truy hoi la toan cuc, khong theo tung van ban, va dich (so hieu, Dieu) thi roi nhau.",
+  "usage": {
+    "dev": "go loi retrieval, do R@5, chon tokenizer/embedding/fusion. FREEZE cau hinh sau DEV.",
+    "token_pilot": "CHI doc usage_metadata sau khi cau hinh retrieval da freeze. Cam nhin noi dung cau tra loi de chinh prompt/model/hypothesis.",
+    "main": "chay DUNG MOT LAN sau khi tat ca da freeze."
+  }
+}
