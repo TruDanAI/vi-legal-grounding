@@ -109,6 +109,32 @@ def load_jsonl(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
 
 
+def unit_key(record: dict) -> tuple:
+    """Dinh danh mot don vi DA TRA TIEN. Ba khoa la du: mot qid chay nhieu luot
+    (`generation_run_id`), va moi luot co the co mot lan sua (`repair_attempt`)."""
+    return (record["qid"], record["generation_run_id"], record["repair_attempt"])
+
+
+def completed_units(path: Path) -> set:
+    """Doc lai nhung don vi da ghi, de chay lai thi BO QUA chung.
+
+    Dong JSONL hong (crash dung luc dang ghi) bi bo qua chu khong lam vo: don vi do
+    se duoc sinh lai, va do moi la hanh vi dung -- mot dong cut khong phai bang chung
+    rang lan goi API da hoan tat.
+    """
+    if not path.is_file():
+        return set()
+    done = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            done.add(unit_key(json.loads(line)))
+        except (json.JSONDecodeError, KeyError):
+            continue
+    return done
+
+
 def build_context(passages: list[dict], ranked: list[int]) -> str:
     """Top-5 passage theo đúng thứ hạng truy hồi, đánh số để model dẫn lại được."""
     blocks = []
@@ -338,8 +364,18 @@ def main() -> int:
     print("split=%s arm=%s model=%s cau=%d kho=%d tran=$%.2f"
           % (args.split, args.arm, model, len(questions), len(passages), args.max_cost_usd))
 
+    # Ghi NGAY tung dong o che do APPEND. 1.097 luot goi khong duoc phu thuoc vao viec
+    # tien trinh song sot tu dau den cuoi: sau khi mot dau ra da tra tien duoc ghi
+    # xuong dia, crash khong duoc bat sinh lai no.
+    args.out.mkdir(parents=True, exist_ok=True)
+    dest = args.out / "records.jsonl"
+    done = completed_units(dest)
+    records = load_jsonl(dest) if dest.is_file() else []
+    if done:
+        print("  chay tiep: %d unit da hoan thanh tren dia -> bo qua" % len(done))
+
     client = genai.Client()
-    records, spent = [], 0.0
+    spent = 0.0
     price = PRICING.get(model, {"in": 0.0, "out": 0.0})
     base_by_qid = {}
     if args.arm == "B":
@@ -348,10 +384,13 @@ def main() -> int:
         missing = [q["qid"] for q in questions if q["qid"] not in base_by_qid]
         assert not missing, "Arm A thieu ban ghi cho %d qid, vd %s" % (len(missing), missing[:3])
 
+    sink = open(dest, "a", encoding="utf-8")
     for i, q in enumerate(questions, start=1):
         if spent > args.max_cost_usd:
             print("  DUNG: da tieu $%.4f, vuot tran $%.2f" % (spent, args.max_cost_usd))
             break
+        if (q["qid"], args.run_id, 0) in done:
+            continue                      # da tra tien roi, khong mua lai
         context = build_context(passages, ranked[q["qid"]][:TOP_K])
         if args.arm == "A":
             rows = generate_one(client, model, q, context, corpus_index, args.run_id)
@@ -360,6 +399,10 @@ def main() -> int:
             rows = repair_one(client, model, base_by_qid[q["qid"]], q, context,
                               corpus_index, args.run_id)
             billed = rows[1:]      # attempt-0 la ban chep cua Arm A, KHONG tinh tien lai
+        for r in rows:
+            sink.write(json.dumps(r, ensure_ascii=False) + chr(10))
+        sink.flush()
+        os.fsync(sink.fileno())           # crash sau dong nay khong lam mat ban ghi
         records.extend(rows)
         spent += sum(r["usage"].get("prompt_tokens", 0) * price["in"]
                      + r["usage"].get("output_tokens", 0) * price["out"] for r in billed) / 1e6
@@ -370,10 +413,7 @@ def main() -> int:
                  last["usage"].get("output_tokens", "-"),
                  "  SUA" if len(rows) > 1 else ""))
 
-    args.out.mkdir(parents=True, exist_ok=True)
-    with open(args.out / "records.jsonl", "w", encoding="utf-8") as f:
-        for r in records:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    sink.close()
     billed_rows = records if args.arm == "A" else [r for r in records if r["repair_attempt"] >= 1]
     summary = summarise(records, model, billed_rows)
     summary["split"], summary["arm"], summary["run_id"] = args.split, args.arm, args.run_id

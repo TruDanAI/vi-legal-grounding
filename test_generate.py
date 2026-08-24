@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import json
 import unittest
+from pathlib import Path
 
 from generate import (
     GATE_REASON,
+    completed_units,
+    unit_key,
     MAX_REPAIR,
     PRICING,
     RESPONSE_SCHEMA,
@@ -159,6 +162,62 @@ class SummaryTests(unittest.TestCase):
         self.assertAlmostEqual((3400 * 0.10 + 200 * 0.40) / 1e6,
                                s["cost_usd"]["observed_pilot"], places=9)
         self.assertEqual(2, s["calls"]["total"], "van phai dem ca hai luot")
+
+
+class ResumeTests(unittest.TestCase):
+    """Bat bien: sau khi mot dau ra DA TRA TIEN duoc ghi xuong dia, crash khong duoc
+    bat sinh lai no. 1.097 luot goi khong the phu thuoc vao mot tien trinh hoan hao."""
+
+    def _write(self, path, rows):
+        path.write_text("".join(json.dumps(r, ensure_ascii=False) + chr(10) for r in rows),
+                        encoding="utf-8")
+
+    def _row(self, qid, run_id=1, attempt=0):
+        return {"qid": qid, "generation_run_id": run_id, "repair_attempt": attempt,
+                "output": "{}", "usage": {}, "error": None}
+
+    def test_unit_key_separates_runs_and_repair_attempts(self):
+        """Cung qid nhung khac luot / khac lan sua la BA don vi khac nhau."""
+        keys = {unit_key(self._row("q1", 1, 0)), unit_key(self._row("q1", 2, 0)),
+                unit_key(self._row("q1", 1, 1))}
+        self.assertEqual(3, len(keys))
+
+    def test_completed_units_reads_back_what_was_written(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "records.jsonl"
+            self._write(f, [self._row("q1"), self._row("q2"), self._row("q1", 2)])
+            self.assertEqual({("q1", 1, 0), ("q2", 1, 0), ("q1", 2, 0)},
+                             completed_units(f))
+
+    def test_missing_file_means_nothing_done(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(set(), completed_units(Path(d) / "nope.jsonl"))
+
+    def test_a_torn_final_line_is_skipped_not_fatal(self):
+        """Crash DANG GHI de lai mot dong cut. Dong do khong phai bang chung rang
+        lan goi API da xong -> phai bo qua va sinh lai, khong duoc lam vo file."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "records.jsonl"
+            self._write(f, [self._row("q1"), self._row("q2")])
+            with open(f, "a", encoding="utf-8") as h:
+                h.write('{"qid": "q3", "generation_run')      # dong bi cat giua chung
+            done = completed_units(f)
+            self.assertEqual({("q1", 1, 0), ("q2", 1, 0)}, done)
+            self.assertNotIn(("q3", 1, 0), done, "unit cut PHAI duoc sinh lai")
+
+    def test_append_mode_never_overwrites_an_earlier_generation(self):
+        """Chay lai mo file bang "a": ban ghi cu phai con nguyen ven."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "records.jsonl"
+            self._write(f, [self._row("q1")])
+            with open(f, "a", encoding="utf-8") as h:
+                h.write(json.dumps(self._row("q2"), ensure_ascii=False) + chr(10))
+            self.assertEqual({("q1", 1, 0), ("q2", 1, 0)}, completed_units(f))
+            self.assertEqual(2, len(f.read_text(encoding="utf-8").strip().split(chr(10))))
 
 
 if __name__ == "__main__":

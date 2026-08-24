@@ -7,6 +7,7 @@ data/*
 !data/retrieval_manifest.json
 !data/retrieval_dev.json
 !data/retrieval_token_pilot.json
+!data/repeat_subset.json
 !data/snapshots/
 data/snapshots/*
 !data/snapshots/*.sha256

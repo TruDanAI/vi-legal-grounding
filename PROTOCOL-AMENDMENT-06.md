@@ -44,21 +44,24 @@ tiết kiệm hơn `cl100k`, vốn được huấn luyện chủ yếu trên ti�
 | sinh câu trả lời | 1 097 | 0,000371 | **$0,4069** | $0,522 |
 | sửa sau khi bị chặn | 165 | 0,000439 | **$0,0724** | $0,116 |
 | judge C1 (chung), 3 lần | 3 291 | 0,000253 | **$0,8316** | $1,368 |
-| judge C2 (có mục tiêu), 3 lần | 1 320 | 0,000083 | **$0,1101** | $0,256 |
-| **TỔNG** | | | **$1,4210** | **$2,262** |
+| judge C2 (có mục tiêu), 3 lần | 3 291 | 0,000083 | **$0,2745** | $0,256 |
+| **TỔNG** | | | **$1,5854** | **$2,262** |
 
-**Trần $12 giữ nguyên** và không bị đụng tới: chiếu mới dùng **11,8%** trần.
+**Trần $12 giữ nguyên** và không bị đụng tới: chiếu mới dùng **13,2%** trần.
 
 Ghi chú về từng con số:
 
 * **1 097 lượt sinh** = 899 (lô chính, sau Amendment 05) + 99×2 (subset lặp). Amendment
-  03 ghi 1 098 khi lô chính còn 900 câu.
+  03 ghi 1 098 khi lô chính còn 900 câu. Subset 99 `qid` được **đóng băng trước lượt gọi
+  API đầu tiên** ở `data/repeat_subset.json` (`build_repeat_subset.py`, seed 20260824,
+  33/tầng, sha256 `f742cc12d9ae4664`) — chọn sau khi thấy kết quả lô chính là chọn theo
+  kết quả.
 * **165 lượt sửa** suy từ tỷ lệ vi phạm cổng **15%** quan sát ở lô thử (3/20). Đây là
   con số **của 20 câu held-out**, không phải ước lượng cho lô chính — tỷ lệ thật chỉ
   biết sau khi lô chính chạy. Amendment 03 giả định 20%.
-* **1 320 lượt C2** giữ nguyên con số đăng ký trước. Phạm vi C2 là "toàn bộ ca `WDA` +
-  nhóm chứng sạch ghép cặp" (Amendment 02 mục 7), mà số ca `WDA` **chưa biết** trước
-  khi lô chính chạy. Lô thử có **0 ca `WDA`**, và 0/20 **không** được dùng để chiếu.
+* **3 291 lượt C2** — xem mục 3.1: phạm vi C2 được chốt là **toàn bộ** đầu ra Arm A,
+  không phải "WDA + chứng ghép cặp". Amendment 03 costed 1 320 lượt cho phương án thu
+  hẹp; chênh lệch là **+$0,164**.
 * **Chiếu là CẬN TRÊN.** C1 nhận **69 148 token cache ngầm** trong lô thử (ngữ cảnh
   dùng chung giữa các lượt chấm); phép tính trên vẫn tính đủ giá đầu vào cho mọi token.
 
@@ -89,7 +92,46 @@ dự liệu (đo được: 638 vs 2 267 token đầu vào).
 lượt chấm, để đem so với "Arm B chạy 3 lần cho kết quả y hệt". Ép tất định là tự tay
 xoá con số cần đo. Có phép kiểm canh điều này.
 
-### 3.1 Độ lệch giữa các lượt — quan sát vận hành
+### 3.1 Phạm vi chấm của C2 — giải quyết một mâu thuẫn giữa các bản sửa đổi
+
+Ba bản sửa đổi nói ba điều khác nhau, và ghép lại thì **không tính được** thứ mà H4′
+đòi. Trình tự đúng:
+
+| | nói gì |
+|---|---|
+| **A01 C4** | C2 = judge có mục tiêu, chạy trên đầu ra Arm A |
+| **A02 §7** | *"**Nếu vượt ngân sách**: chạy C2 trên toàn bộ ca `WDA` + nhóm chứng sạch ghép cặp, thay vì cả 900 lượt"* |
+| **A03 §3** | bảng ngân sách costed phương án thu hẹp: 1 320 lượt |
+| **A04 §3** | H4′ **sửa lần cuối**: mẫu số là **toàn bộ `g3_violation`**, `WDA` chỉ là lát cắt |
+
+**Mâu thuẫn là có thật.** Từ A02 mục 1: `WDA ⇒ g3_violation` nhưng **không** ngược lại —
+`g3_violation` còn chứa nhánh `OTHER_WD` (sai văn bản, **sai luôn** tiêu đề). Nếu C2 chỉ
+chấm `WDA` + chứng ghép cặp thì **toàn bộ nhánh `OTHER_WD` không được chấm**, và
+`C2 recall trên g3_violation` mà A04 đòi là **không tính được**.
+
+**Hai lý do độc lập cùng chỉ về một kết luận:**
+
+1. **Điều kiện kích hoạt của A02 chưa bao giờ đúng.** Việc thu hẹp có điều kiện —
+   *"nếu vượt ngân sách"*. Ngay tại A03, tổng ước tính là **$2,26 trên trần $12**; đo
+   thật ở bản sửa đổi này là **$1,59**. Ngân sách **chưa từng** bị vượt, nên nhánh thu
+   hẹp **chưa từng** được kích hoạt. A03 đã costed nhánh dự phòng **trước khi** điều
+   kiện của nó xảy ra.
+2. **Chọn "WDA + chứng ghép cặp" là chọn theo kết quả.** Muốn biết ca nào là `WDA` thì
+   phải chấm điểm lô chính trước — tức là chọn tập đánh giá **sau khi nhìn kết quả**.
+   Chấm toàn bộ thì không phải chọn gì cả.
+
+> **Chốt: C2 chấm TOÀN BỘ 1 097 đầu ra ban đầu của Arm A, × 3 lượt = 3 291 lượt.**
+
+Nó bao phủ trọn `g3_violation` (cả `WDA` lẫn `OTHER_WD`), có sẵn nhóm chứng sạch là
+phần còn lại, không cần ghép cặp, không chọn tập sau khi thấy kết quả. Giá phải trả:
+**+$0,164**.
+
+**Bản sửa đổi nào đè bản nào:** A04 §3 đè A01 C4 về **mẫu số** của H4′ (nó tự ghi "sửa
+lần cuối"). A02 §7 vẫn còn hiệu lực nhưng **điều kiện của nó không xảy ra**. A03 chỉ là
+bảng chi phí, không phải quyết định phạm vi — con số 1 320 của nó được thay bằng 3 291
+ở mục 2, và con số đăng ký trước vẫn để nguyên trong cột bên cạnh.
+
+### 3.2 Độ lệch giữa các lượt — quan sát vận hành
 
 | | C1 | C2 |
 |---|---|---|
