@@ -6,6 +6,7 @@ data/*
 !data/splits_manifest.json
 !data/retrieval_manifest.json
 !data/retrieval_dev.json
+!data/retrieval_token_pilot.json
 !data/snapshots/
 data/snapshots/*
 !data/snapshots/*.sha256
@@ -15,5 +16,10 @@ data/snapshots/*
 __pycache__/
 *.pyc
 runs/
+# Lo thu 20 cau la HIEN VAT tinh tai lap: nho, va bang ngan sach cua Amendment 03
+# duoc cap nhat tu chinh no. Giu lai de sau nay doi chieu duoc.
+!runs/token_pilot/
+!runs/token_pilot/*.json
+!runs/token_pilot/*.jsonl
 .env
 docs/gap-mentor.md

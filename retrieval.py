@@ -386,6 +386,11 @@ def main() -> int:
     # ban dang dong bang, nen quen co != lang le doi nguon.
     ap.add_argument("--corpus", type=Path, default=None)
     ap.add_argument("--questions", type=Path, default=None)
+    # Ngu canh sinh cau tra loi PHAI dung dung top-5 da do. Ghi lai chi so passage
+    # thay vi bat generate.py chay lai truy hoi: tokenize 18.688 passage mat vai
+    # phut moi lan, va luu lai thi ngu canh tro thanh hien vat kiem tra duoc.
+    ap.add_argument("--save-hits", action="store_true",
+                    help="ghi ca chi so passage top-k cho tung cau (ngu canh cho generator)")
     args = ap.parse_args()
 
     files = {"dev": "dev_questions.jsonl", "token_pilot": "token_pilot_questions.jsonl",
@@ -407,6 +412,10 @@ def main() -> int:
         "results": {k: {"overall": v["overall"], "per_stratum": v["per_stratum"]}
                     for k, v in results.items()},
     }
+    if args.save_hits:
+        payload["hits"] = {k: [{"qid": h["qid"], "ranked": h["ranked"],
+                                "gold_index": h["gold_index"]} for h in v["hits"]]
+                           for k, v in results.items()}
     if args.split == "dev" and set(args.configs) == set(CONFIGS) and not args.no_dense:
         payload["selected_config"] = select_config(results)
         print(f"\n  -> cau hinh duoc chon theo luat da khoa: {payload['selected_config']}")

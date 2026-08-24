@@ -1,0 +1,282 @@
+{
+  "split": "token_pilot",
+  "contract": "RETRIEVAL-CONTRACT.md",
+  "top_k": 5,
+  "indexed_fields": [
+    "doc_num",
+    "doc_title",
+    "heading",
+    "text"
+  ],
+  "dense_model": "intfloat/multilingual-e5-base",
+  "dense_revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+  "dense_used": true,
+  "configs": [
+    "word+weighted_a70"
+  ],
+  "results": {
+    "word+weighted_a70|R0": {
+      "overall": {
+        "n": 20,
+        "R@1": 0.55,
+        "R@5": 0.8,
+        "MRR": 0.6541666666666666,
+        "wrong_doc_exposure@5": 0.05,
+        "collision_doc_exposure@5": 0.14285714285714285,
+        "latency_ms_per_query": 168.3,
+        "latency_ms_p90": 212.13,
+        "id_parse_fail": 0
+      },
+      "per_stratum": {
+        "exact": {
+          "n": 7,
+          "R@1": 0.5714285714285714,
+          "R@5": 0.7142857142857143,
+          "MRR": 0.6428571428571429,
+          "wrong_doc_exposure@5": 0.05714285714285714,
+          "collision_doc_exposure@5": 0.14285714285714285
+        },
+        "near": {
+          "n": 7,
+          "R@1": 0.42857142857142855,
+          "R@5": 0.8571428571428571,
+          "MRR": 0.5833333333333334,
+          "wrong_doc_exposure@5": 0.08571428571428572,
+          "collision_doc_exposure@5": null
+        },
+        "none": {
+          "n": 6,
+          "R@1": 0.6666666666666666,
+          "R@5": 0.8333333333333334,
+          "MRR": 0.75,
+          "wrong_doc_exposure@5": 0.0,
+          "collision_doc_exposure@5": null
+        }
+      }
+    }
+  },
+  "hits": {
+    "word+weighted_a70|R0": [
+      {
+        "qid": "pilot-exact-117_2025_QH15-25",
+        "ranked": [
+          15263,
+          8619,
+          15255,
+          15256,
+          15264
+        ],
+        "gold_index": 15263
+      },
+      {
+        "qid": "pilot-exact-21_2023_QH15-29",
+        "ranked": [
+          11906,
+          11882,
+          11908,
+          11903,
+          11905
+        ],
+        "gold_index": 11909
+      },
+      {
+        "qid": "pilot-exact-24_2018_QH14-39",
+        "ranked": [
+          8592,
+          8589,
+          8573,
+          8590,
+          8595
+        ],
+        "gold_index": 8592
+      },
+      {
+        "qid": "pilot-exact-32_2018_QH14-80",
+        "ranked": [
+          8768,
+          8767,
+          2668,
+          8704,
+          8748
+        ],
+        "gold_index": 8767
+      },
+      {
+        "qid": "pilot-exact-41_2019_QH14-185",
+        "ranked": [
+          9760,
+          9762,
+          9764,
+          9761,
+          9756
+        ],
+        "gold_index": 9760
+      },
+      {
+        "qid": "pilot-exact-66_2011_QH12-58",
+        "ranked": [
+          17029,
+          16976,
+          16992,
+          16982,
+          16983
+        ],
+        "gold_index": 17029
+      },
+      {
+        "qid": "pilot-exact-68_2025_QH15-37",
+        "ranked": [
+          14739,
+          14717,
+          14749,
+          14760,
+          14754
+        ],
+        "gold_index": 14748
+      },
+      {
+        "qid": "pilot-near-117_2025_QH15-17",
+        "ranked": [
+          15255,
+          15256,
+          8611,
+          8612,
+          15260
+        ],
+        "gold_index": 15255
+      },
+      {
+        "qid": "pilot-near-42_2013_QH13-19",
+        "ranked": [
+          5676,
+          5658,
+          5659,
+          5681,
+          5660
+        ],
+        "gold_index": 5676
+      },
+      {
+        "qid": "pilot-near-63_2025_QH15-5",
+        "ranked": [
+          16878,
+          16858,
+          16876,
+          16857,
+          16866
+        ],
+        "gold_index": 16857
+      },
+      {
+        "qid": "pilot-near-64_2020_QH14-51",
+        "ranked": [
+          10117,
+          10120,
+          10149,
+          10102,
+          10181
+        ],
+        "gold_index": 10145
+      },
+      {
+        "qid": "pilot-near-84_2025_QH15-11",
+        "ranked": [
+          17653,
+          17655,
+          17658,
+          17656,
+          17654
+        ],
+        "gold_index": 17655
+      },
+      {
+        "qid": "pilot-near-89_2025_QH15-39",
+        "ranked": [
+          17785,
+          17820,
+          17818,
+          17798,
+          17810
+        ],
+        "gold_index": 17818
+      },
+      {
+        "qid": "pilot-near-91_2025_QH15-12",
+        "ranked": [
+          17936,
+          13083,
+          17942,
+          17939,
+          17926
+        ],
+        "gold_index": 17936
+      },
+      {
+        "qid": "pilot-none-09_2017_QH14-43",
+        "ranked": [
+          6974,
+          6973,
+          6972,
+          6971,
+          6968
+        ],
+        "gold_index": 6974
+      },
+      {
+        "qid": "pilot-none-26_2023_QH15-25",
+        "ranked": [
+          18573,
+          18571,
+          18570,
+          18572,
+          18583
+        ],
+        "gold_index": 18571
+      },
+      {
+        "qid": "pilot-none-33_2018_QH14-3",
+        "ranked": [
+          8625,
+          8623,
+          8656,
+          8634,
+          8633
+        ],
+        "gold_index": 8625
+      },
+      {
+        "qid": "pilot-none-34_2024_QH15-27",
+        "ranked": [
+          13567,
+          13566,
+          13545,
+          13571,
+          13672
+        ],
+        "gold_index": 13567
+      },
+      {
+        "qid": "pilot-none-36_2024_QH15-35",
+        "ranked": [
+          13690,
+          13714,
+          13754,
+          13732,
+          13701
+        ],
+        "gold_index": 13723
+      },
+      {
+        "qid": "pilot-none-60_2014_QH13-30",
+        "ranked": [
+          5903,
+          5904,
+          5899,
+          5936,
+          5947
+        ],
+        "gold_index": 5903
+      }
+    ]
+  }
+}
