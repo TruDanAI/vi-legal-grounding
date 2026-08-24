@@ -15,11 +15,11 @@ data/snapshots/*
 
 __pycache__/
 *.pyc
-runs/
+# `runs/*` chu khong phai `runs/`: git KHONG cho phep dua lai mot file vao khi thu
+# muc CHA cua no da bi loai -- `!runs/token_pilot/` se im lang khong co tac dung.
+runs/*
 # Lo thu 20 cau la HIEN VAT tinh tai lap: nho, va bang ngan sach cua Amendment 03
 # duoc cap nhat tu chinh no. Giu lai de sau nay doi chieu duoc.
 !runs/token_pilot/
-!runs/token_pilot/*.json
-!runs/token_pilot/*.jsonl
 .env
 docs/gap-mentor.md

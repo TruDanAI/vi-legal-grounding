@@ -1,0 +1,44 @@
+{
+  "model": "gemini-2.5-flash-lite",
+  "pricing_usd_per_1m": {
+    "in": 0.1,
+    "out": 0.4
+  },
+  "pricing_source": "Vertex AI pricing, tra ngay 2026-08-24",
+  "calls": {
+    "total": 20,
+    "successful": 20,
+    "api_failures": 0,
+    "transport_retries": 0,
+    "questions": 20,
+    "repair_attempts": 0,
+    "structured_output_parse_failures": 0
+  },
+  "tokens": {
+    "input_median": 1997,
+    "input_p90": 2978,
+    "output_median": 428,
+    "output_p90": 908,
+    "thoughts_total": 0,
+    "cached_total": 0,
+    "input_total": 41666,
+    "output_total": 9881,
+    "total": 51547
+  },
+  "latency_ms": {
+    "median": 2045.6,
+    "p90": 4003.5
+  },
+  "cost_usd": {
+    "observed_pilot": 0.008119,
+    "billed_calls": 20,
+    "per_call": 0.000406
+  },
+  "errors": [],
+  "split": "token_pilot",
+  "arm": "A",
+  "run_id": 1,
+  "retrieval_config": "word+weighted_a70",
+  "retrieval_mode": "R0",
+  "system_prompt_sha256": "5a6a8170ae013574f95c69eabdae82b50cfc3cbb7bd802fd141676c3b02c1474"
+}
