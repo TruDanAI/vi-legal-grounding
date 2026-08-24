@@ -261,12 +261,14 @@ def summarise(records: list[dict], model: str, billed: list[dict] | None = None)
     charged = [r for r in (billed if billed is not None else records) if r["error"] is None]
     ins = [r["usage"]["prompt_tokens"] for r in ok]
     outs = [r["usage"]["output_tokens"] for r in ok]
-    lats = [r["latency_ms"] for r in ok]
+    lats = [r.get("latency_ms", 0.0) for r in ok]
     price = PRICING.get(model, {"in": 0.0, "out": 0.0})
     cost = sum(r["usage"]["prompt_tokens"] * price["in"]
                + r["usage"]["output_tokens"] * price["out"] for r in charged) / 1e6
 
-    parse_fail = [r for r in ok if r["label"] in ("PARSE_FAIL", "NO_CITATION")]
+    # `.get`: judge records khong co `label` (chung mang `judge_verdict`). Dung
+    # `r["label"]` thi mot lo cham da tra tien xong bi vo o buoc tong ket.
+    parse_fail = [r for r in ok if r.get("label") in ("PARSE_FAIL", "NO_CITATION")]
     return {
         "model": model,
         "pricing_usd_per_1m": price,
@@ -275,9 +277,10 @@ def summarise(records: list[dict], model: str, billed: list[dict] | None = None)
             "total": len(records),
             "successful": len(ok),
             "api_failures": len(failed),
-            "transport_retries": sum(r["transport_retries"] for r in records),
+            "transport_retries": sum(r.get("transport_retries", 0) for r in records),
             "questions": len({r["qid"] for r in records}),
-            "repair_attempts": sum(1 for r in records if r["repair_attempt"] >= 1),
+            # `.get`: ban ghi cham khong co `repair_attempt` -- sua khong thuoc Arm C.
+            "repair_attempts": sum(1 for r in records if r.get("repair_attempt", 0) >= 1),
             "structured_output_parse_failures": len(parse_fail),
         },
         "tokens": {

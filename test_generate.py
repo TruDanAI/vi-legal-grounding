@@ -135,6 +135,17 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(2, s["calls"]["structured_output_parse_failures"],
                          "WDA la ket qua, khong phai loi parse")
 
+    def test_summary_survives_records_without_a_label(self):
+        """Ban ghi cham (judge) mang `judge_verdict` chu khong mang `label`. Vo o
+        buoc tong ket la mat sach mot lo cham DA TRA TIEN."""
+        row = {"qid": "q1", "repair_attempt": 0, "latency_ms": 10, "error": None,
+               "transport_retries": 0, "judge_verdict": "PASS",
+               "usage": {"prompt_tokens": 100, "output_tokens": 10,
+                         "thoughts_tokens": 0, "cached_tokens": 0, "total_tokens": 110}}
+        s = summarise([row], "gemini-2.5-flash-lite")
+        self.assertEqual(0, s["calls"]["structured_output_parse_failures"])
+        self.assertEqual(1, s["calls"]["successful"])
+
     def test_pricing_table_has_the_protocol_model(self):
         self.assertIn("gemini-2.5-flash-lite", PRICING)
 
