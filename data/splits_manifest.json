@@ -3,9 +3,9 @@
   "max_qid_per_doc": 1,
   "sets": {
     "main": {
-      "n": 900,
+      "n": 899,
       "file": "questions.jsonl",
-      "sha256": "d1d7fc327841f9d8b61954f0578c862ee2f5f21363917872df8f8a1604b69fc6"
+      "sha256": "b8edd4139a4da23adc9d6fe6bc411aa8037b670d893bc8627b9436f0511b70f2"
     },
     "dev": {
       "n": 60,
@@ -15,7 +15,7 @@
         "none": 20
       },
       "file": "dev_questions.jsonl",
-      "sha256": "716036b2c3d4efcd996bd73b2bb9ace0bee3ad9f46e2e1cc1b27281fb3c13ffa"
+      "sha256": "0daaf63b2b58bb38d5da33143e144a3d66ccfb0798bc1f6062da617e3ac276d5"
     },
     "token_pilot": {
       "n": 20,
@@ -25,7 +25,7 @@
         "none": 6
       },
       "file": "token_pilot_questions.jsonl",
-      "sha256": "cbbbd4f292ea12b20fc078fa1af2a214f940938e5ad70762496b78b2635dcf16"
+      "sha256": "9d3662b023ec2608201fc4b391bab7f18ae432ebaf8c5ac8992a709fa7f3d413"
     }
   },
   "disjointness": "khoa (so hieu, Dieu) roi nhau hoan toan giua ca ba bo",
@@ -34,5 +34,19 @@
     "dev": "go loi retrieval, do R@5, chon tokenizer/embedding/fusion. FREEZE cau hinh sau DEV.",
     "token_pilot": "CHI doc usage_metadata sau khi cau hinh retrieval da freeze. Cam nhin noi dung cau tra loi de chinh prompt/model/hypothesis.",
     "main": "chay DUNG MOT LAN sau khi tat ca da freeze."
+  },
+  "corpus": {
+    "file": "corpus.jsonl",
+    "n_passages": 18688,
+    "sha256": "2dee574e7e2468b2fedfd929c36338a5d6639895511e0369d93f5f21a7aac521"
+  },
+  "amendment_05": {
+    "note": "main 900 -> 899: bo `near-13_2022_QH15-135` vi dap an vang tro vao passage KHONG TON TAI (xem PROTOCOL-AMENDMENT-05.md muc A2/A4). Tang lech nhau: exact 301 / near 299 / none 299.",
+    "prior_sha256": {
+      "corpus.jsonl": "2cda9ccf19e12e019161cba9f72e54e334b672652948f80f79a68ad94104c1a1",
+      "questions.jsonl": "d1d7fc327841f9d8b61954f0578c862ee2f5f21363917872df8f8a1604b69fc6",
+      "dev_questions.jsonl": "716036b2c3d4efcd996bd73b2bb9ace0bee3ad9f46e2e1cc1b27281fb3c13ffa",
+      "token_pilot_questions.jsonl": "cbbbd4f292ea12b20fc078fa1af2a214f940938e5ad70762496b78b2635dcf16"
+    }
   }
 }

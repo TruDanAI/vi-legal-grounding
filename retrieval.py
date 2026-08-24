@@ -24,6 +24,8 @@ from pathlib import Path
 
 os.environ.setdefault("HF_HOME", r"E:\ai-cache\huggingface")
 
+from build_corpus import canon_article
+
 DATA = Path(__file__).with_name("data")
 TOP_K = 5
 RRF_K = 60
@@ -276,10 +278,45 @@ def encode_corpus(passages: list[dict], questions: list[dict]):
     return corpus_vecs, query_vecs
 
 
-def run_split(passages, questions, configs, modes=("R0", "R1"), use_dense=True):
-    gold_index = {}
+def build_gold_index(passages: list[dict]) -> dict[tuple, list[int]]:
+    """Khoa (so hieu, Dieu chuan tac) -> DANH SACH chi so passage.
+
+    Vi sao list chu khong phai mot chi so: `d[k] = i` cho ke ghi sau de len ke ghi
+    truoc, nen mot khoa trung hai doan chi con lai doan CUOI - im lang. Giu ca danh
+    sach thi `resolve_gold_index` moi vo duoc dung cho.
+    """
+    index = collections.defaultdict(list)
     for i, p in enumerate(passages):
-        gold_index[(p["doc_num"], p["article"])] = i
+        article = canon_article(p["article"])
+        assert article is not None, "passage %d: article khong doc duoc: %r" % (i, p["article"])
+        index[(p["doc_num"], article)].append(i)
+    return index
+
+
+def resolve_gold_index(gold_index: dict, question: dict) -> int:
+    """Dap an vang phai tro vao DUNG MOT doan, khong thi VO NGAY.
+
+    Ban cu dung `.get(...)` tra None, va `evaluate` doc None nhu "khong nam trong
+    top-5" -> mot loi TOAN VEN du lieu bi tinh thanh mot lan truy hoi truot, keo
+    R@5 xuong ma khong ai biet vi sao. Fail-closed: chay sai thi dung han.
+    """
+    article = canon_article(question["gold_article"])
+    assert article is not None, "%s: gold_article khong doc duoc: %r" % (
+        question["qid"], question["gold_article"])
+    key = (question["gold_doc"], article)
+    matches = gold_index.get(key, [])
+    assert len(matches) == 1, "%s: khoa vang %s tro vao %d doan (phai dung 1)" % (
+        question["qid"], key, len(matches))
+    return matches[0]
+
+
+def run_split(passages, questions, configs, modes=("R0", "R1"), use_dense=True):
+    # Chuan hoa CA HAI phia. Kho luu "11b", bo cau hoi cu con luu so 11 -> tra cuu
+    # truot im lang va MOI cau thanh "khong co dap an vang" ma khong bao loi.
+    gold_index = build_gold_index(passages)
+    # Giai HET dap an vang TRUOC khi ma hoa dense: hong toan ven du lieu thi vo o
+    # day, chu khong sau khi da dot vai phut GPU.
+    golds = [resolve_gold_index(gold_index, q) for q in questions]
 
     corpus_vecs = query_vecs = None
     if use_dense:
@@ -303,14 +340,13 @@ def run_split(passages, questions, configs, modes=("R0", "R1"), use_dense=True):
 
                 hits, fails, timings = [], 0, []
                 for qi, q in enumerate(questions):
-                    gold = gold_index.get((q["gold_doc"], q["gold_article"]))
                     t0 = time.perf_counter()
                     ranked, parse_fail = retriever.search(
                         q["question"], config,
                         query_vecs[qi] if query_vecs is not None else None, mode)
                     timings.append((time.perf_counter() - t0) * 1000)
                     fails += parse_fail
-                    hits.append({"qid": q["qid"], "ranked": ranked, "gold_index": gold,
+                    hits.append({"qid": q["qid"], "ranked": ranked, "gold_index": golds[qi],
                                  "gold_doc": q["gold_doc"], "stratum": q["stratum"],
                                  "collision_docs": q.get("collision_docs", [])})
                 metrics = evaluate(hits, passages)
@@ -341,17 +377,21 @@ def select_config(results: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--split", choices=("dev", "token_pilot", "main"), required=True)
+    ap.add_argument("--split", choices=("dev", "token_pilot", "main", "novel"), required=True)
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS))
     ap.add_argument("--modes", nargs="+", default=["R0", "R1"])
     ap.add_argument("--no-dense", action="store_true", help="chi BM25 - de go loi nhanh")
     ap.add_argument("--output", type=Path, required=True)
+    # Hai co duoi: chay lai tren ban UNG VIEN ma khong dong bang no. Mac dinh van la
+    # ban dang dong bang, nen quen co != lang le doi nguon.
+    ap.add_argument("--corpus", type=Path, default=None)
+    ap.add_argument("--questions", type=Path, default=None)
     args = ap.parse_args()
 
     files = {"dev": "dev_questions.jsonl", "token_pilot": "token_pilot_questions.jsonl",
-             "main": "questions.jsonl"}
-    passages = load_jsonl(DATA / "corpus.jsonl")
-    questions = load_jsonl(DATA / files[args.split])
+             "main": "questions.jsonl", "novel": "novel_sanity_questions.jsonl"}
+    passages = load_jsonl(args.corpus or DATA / "corpus.jsonl")
+    questions = load_jsonl(args.questions or DATA / files[args.split])
     print(f"{args.split}: {len(questions)} cau hoi | kho {len(passages)} passage")
 
     results = run_split(passages, questions, args.configs, tuple(args.modes),

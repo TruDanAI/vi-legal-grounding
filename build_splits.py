@@ -22,7 +22,7 @@ import json
 import random
 from pathlib import Path
 
-from build_corpus import OUT, pick_with_doc_cap, stratify
+from build_corpus import OUT, canon_article, pick_with_doc_cap, stratify
 
 SPLIT_SEED = 20260824          # khac SEED cua bo chinh, co dinh truoc khi dung
 DEV_PER_STRATUM = {"exact": 20, "near": 20, "none": 20}
@@ -39,7 +39,9 @@ def sha256_file(path):
 
 
 def keys_of(questions):
-    return {(q["gold_doc"], q["gold_article"]) for q in questions}
+    # canon_article ca hai phia: bo cau hoi cu luu so, kho luu chuoi ("11b") -> neu
+    # khong chuan hoa thi phep kiem "roi khoa" se DUNG GIA, vi 11 != "11".
+    return {(q["gold_doc"], canon_article(q["gold_article"])) for q in questions}
 
 
 def draw(strata, per_stratum, blocked_keys, rnd, tag):
@@ -52,7 +54,7 @@ def draw(strata, per_stratum, blocked_keys, rnd, tag):
         assert len(picked) == n, "%s/%s chi lay duoc %d/%d" % (tag, name, len(picked), n)
         for p, extras in picked:
             out.append({
-                "qid": "%s-%s-%s-%d" % (tag, name, p["doc_num"].replace("/", "_"), p["article"]),
+                "qid": "%s-%s-%s-%s" % (tag, name, p["doc_num"].replace("/", "_"), p["article"]),
                 "split": tag,
                 "stratum": name,
                 "question": "Trong %s (số %s), quy định về \"%s\" nằm ở Điều nào và nội dung ra sao?"

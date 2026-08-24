@@ -29,6 +29,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from build_corpus import canon_article
+
 RNG_SEED = 20260823
 RESAMPLES = 1000
 PRIMARY_CONTRAST = ("exact", "none")     # AMENDMENT-04 muc 2
@@ -77,9 +79,12 @@ def parse_output(raw: object) -> tuple[dict | None, str | None]:
     if not isinstance(doc_num, str) or not doc_num.strip():
         return None, "PARSE_FAIL"
 
-    try:
-        article = int(evidence["article"])
-    except (KeyError, TypeError, ValueError):
+    # Dinh danh Dieu la CHUOI chuan tac ("7", "7a", "11b"): luat sua doi chen Dieu
+    # moi bang hau to chu cai, va `int()` bop "11b" thanh loi hoac thanh 11. Dung
+    # CHUNG `canon_article` voi builder -> mot luat chuan hoa duy nhat cho ca kho
+    # lan output model, khong the lech nhau.
+    article = canon_article(evidence.get("article"))
+    if article is None:
         return None, "PARSE_FAIL"
 
     quote = evidence.get("quote")
@@ -110,8 +115,13 @@ def classify(record: dict, corpus_index: dict) -> dict:
         return {"label": "AMBIGUOUS_KEY", "evidence": evidence, "passage": None}
 
     passage = passages[0]
+    # Chuan hoa ca dap an vang: neu bo cau hoi con luu `gold_article` kieu so thi
+    # `"3" == 3` la False, va MOI ban ghi dung se bi gan nham thanh WA -- hong am tham.
+    gold_article = canon_article(record["gold_article"])
+    assert gold_article is not None, "%s: gold_article khong chuan tac: %r" % (
+        record.get("qid"), record["gold_article"])
     if evidence["doc_num"] == record["gold_doc"]:
-        label = "CIT" if evidence["article"] == record["gold_article"] else "WA"
+        label = "CIT" if evidence["article"] == gold_article else "WA"
     else:
         label = "WDA" if passage["heading"] == record["heading"] else "OTHER_WD"
     return {"label": label, "evidence": evidence, "passage": passage}
@@ -442,7 +452,9 @@ def build_corpus_index(rows: list[dict]) -> dict:
     """(doc_num, article) -> LIST passage. List, khong phai passage don le."""
     index: dict[tuple, list[dict]] = collections.defaultdict(list)
     for row in rows:
-        index[(row["doc_num"], row["article"])].append({
+        article = canon_article(row["article"])
+        assert article is not None, "kho chua Dieu khong chuan tac: %r" % (row["article"],)
+        index[(row["doc_num"], article)].append({
             "heading": row["heading"], "text": row["text"],
             "status_code": row.get("status_code"),
         })

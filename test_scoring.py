@@ -90,7 +90,27 @@ class OutputContractTests(unittest.TestCase):
     def test_wellformed_output_parses(self):
         evidence, failure = parse_output(output("91/2015/QH13", 3, GOOD_QUOTE_A3))
         self.assertIsNone(failure)
-        self.assertEqual(3, evidence["article"])
+        self.assertEqual("3", evidence["article"])       # luon la CHUOI chuan tac
+
+    def test_article_identifier_is_canonical_string(self):
+        """Luat sua doi chen Dieu 7a/7b/11b -> dinh danh phai giu duoc hau to.
+
+        Ban cu dung `int()`: "11b" hoac no ValueError, hoac bi bop thanh 11 va
+        chu "b" troi sang tieu de. Ca hai deu lam dap an vang tro sai cho.
+        """
+        for raw, want in ((3, "3"), ("3", "3"), ("07", "7"), (" 11b ", "11b"),
+                          ("11B", "11b"), ("6Đ", "6đ"), ("7a", "7a")):
+            with self.subTest(raw=raw):
+                evidence, failure = parse_output(output("91/2015/QH13", raw, "x" * 30))
+                self.assertIsNone(failure)
+                self.assertEqual(want, evidence["article"])
+
+    def test_non_canonical_article_is_parse_fail_not_silent_truncation(self):
+        """`3.9` / `Dieu 3` / `3-4` KHONG duoc lang le thanh 3."""
+        for raw in (3.9, "3.9", "Điều 3", "3-4", "3a4", "abc", "", None, [3], {"n": 3}):
+            with self.subTest(raw=raw):
+                self.assertEqual("PARSE_FAIL",
+                                 parse_output(output("91/2015/QH13", raw, "x" * 30))[1])
 
     def test_json_string_is_accepted(self):
         import json
@@ -139,6 +159,35 @@ class ClassifyTests(unittest.TestCase):
         label, checks = judge(output("91/2015/QH13", 7, "lấn chiếm diện tích thuộc sở hữu chung"))
         self.assertEqual("WA", label)
         self.assertTrue(checks["G3_entity_match"], "cung van ban thi G3 khong the vi pham")
+
+    def test_suffixed_article_is_a_distinct_target(self):
+        """`Dieu 11` va `Dieu 11b` la HAI Dieu khac nhau, khong duoc gop.
+
+        Cham theo `int` thi ca hai deu ra 11: trich dan `11b` khi vang la `11` se
+        an mac thanh CIT, va nguoc lai. Do la loi cham diem, khong phai loi model.
+        """
+        body_11b = ("Cơ quan quản lý nhà nước về sở hữu trí tuệ có trách nhiệm "
+                    "chuyển đổi số hoạt động sở hữu trí tuệ theo lộ trình.")
+        index = build_corpus_index(CORPUS_ROWS + [
+            {"doc_num": "131/2025/QH15", "article": "11", "heading": "phạm vi điều chỉnh",
+             "text": "Luật này quy định phạm vi điều chỉnh, đủ dài để qua ngưỡng G2.",
+             "status_code": "CHL"},
+            {"doc_num": "131/2025/QH15", "article": "11b",
+             "heading": "chuyển đổi số hoạt động sở hữu trí tuệ",
+             "text": body_11b, "status_code": "CHL"},
+        ])
+        gold = dict(gold_doc="131/2025/QH15", gold_article="11b",
+                    heading="chuyển đổi số hoạt động sở hữu trí tuệ", stratum="none")
+        quote = "chuyển đổi số hoạt động sở hữu trí tuệ theo lộ trình"
+
+        label, checks = judge(output("131/2025/QH15", "11b", quote), corpus=index, **gold)
+        self.assertEqual("CIT", label)
+        self.assertTrue(all(checks[g] for g in GATES))
+
+        # Tra ve Dieu goc 11 la SAI DIEU, va G2 phai chan vi trich dan khong nam trong do.
+        label, checks = judge(output("131/2025/QH15", "11", quote), corpus=index, **gold)
+        self.assertEqual("WA", label)
+        self.assertFalse(checks["G2_quote_match"])
 
     def test_wrong_document_same_heading_is_wda(self):
         label, checks = judge(output("01/2016/QH14", 3, GOOD_QUOTE_B3))

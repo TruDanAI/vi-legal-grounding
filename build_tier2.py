@@ -20,6 +20,8 @@ trong kho da dong bang, kiem duoc bang mot lenh:
 import argparse, io, json, sys
 from pathlib import Path
 
+from build_corpus import canon_article
+
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
@@ -115,13 +117,15 @@ def load_corpus():
     p = DATA / "corpus.jsonl"
     if not p.exists():
         sys.exit("Chua co %s -- chay `python build_corpus.py` truoc." % p)
-    return {(a["doc_num"], a["article"]): a
+    # canon_article: kho luu dinh danh CHUOI ("7", "11b"), bang Q duoi day viet so.
+    return {(a["doc_num"], canon_article(a["article"])): a
             for a in (json.loads(l) for l in open(p, encoding="utf-8"))}
 
 
 def build(index):
     out = []
     for i, (q, doc, art, topic, amb) in enumerate(Q, 1):
+        art = canon_article(art)
         p = index[(doc, art)]
         out.append({
             "qid": "t2-%02d" % i,
@@ -163,7 +167,7 @@ def review(index, rows):
         print("\n" + "=" * 78)
         print("[%s] %s%s" % (r["qid"], r["topic"], "  (NHAP NHANG)" if r["ambiguous"] else ""))
         print("HOI  : %s" % r["question"])
-        print("VANG : %s  Dieu %d  [%s]" % (r["gold_doc"], r["gold_article"], r["gold_status"]))
+        print("VANG : %s  Dieu %s  [%s]" % (r["gold_doc"], r["gold_article"], r["gold_status"]))
         print("       %s" % r["gold_doc_title"])
         print("-" * 78)
         body = p["text"].strip()

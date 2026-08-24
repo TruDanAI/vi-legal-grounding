@@ -22,8 +22,10 @@ from retrieval import (
     fuse_weighted,
     indexed_text,
     minmax,
+    build_gold_index,
     parse_doc_id,
     parse_doc_id_naive,
+    resolve_gold_index,
     select_config,
     tokenize_syllable,
     top_k,
@@ -254,6 +256,46 @@ class SelectionRuleTests(unittest.TestCase):
     def test_config_id_is_the_final_deterministic_tiebreak(self):
         self.assertEqual("a", select_config(self._results(
             {"b": (0.7, 0.5, 1), "a": (0.7, 0.5, 1)})))
+
+
+class GoldResolutionTests(unittest.TestCase):
+    """Tra cuu dap an vang phai FAIL-CLOSED: hong toan ven du lieu KHONG duoc
+    tut xuong thanh mot lan truy hoi truot binh thuong."""
+
+    SUFFIXED = [
+        {"doc_num": "131/2025/QH15", "article": "11", "heading": "sở hữu trí tuệ",
+         "doc_title": "Luật A", "text": "..."},
+        {"doc_num": "131/2025/QH15", "article": "11b", "heading": "chuyển đổi số",
+         "doc_title": "Luật A", "text": "..."},
+    ]
+
+    def _q(self, doc, art):
+        return {"qid": "q1", "gold_doc": doc, "gold_article": art}
+
+    def test_suffixed_article_resolves_to_its_own_passage(self):
+        idx = build_gold_index(self.SUFFIXED)
+        self.assertEqual(1, resolve_gold_index(idx, self._q("131/2025/QH15", "11b")))
+        self.assertEqual(0, resolve_gold_index(idx, self._q("131/2025/QH15", "11")),
+                         "Dieu 11 va Dieu 11b la HAI Dieu khac nhau")
+
+    def test_missing_gold_key_aborts_instead_of_scoring_a_miss(self):
+        idx = build_gold_index(self.SUFFIXED)
+        with self.assertRaises(AssertionError):
+            resolve_gold_index(idx, self._q("131/2025/QH15", "99"))
+
+    def test_duplicate_gold_key_aborts_instead_of_last_row_winning(self):
+        dup = self.SUFFIXED + [dict(self.SUFFIXED[1], heading="ban sao trung khoa")]
+        idx = build_gold_index(dup)
+        self.assertEqual([1, 2], idx[("131/2025/QH15", "11b")], "phai giu CA HAI dong")
+        with self.assertRaises(AssertionError):
+            resolve_gold_index(idx, self._q("131/2025/QH15", "11b"))
+
+    def test_unparseable_article_aborts_on_both_sides(self):
+        with self.assertRaises(AssertionError):
+            build_gold_index([dict(self.SUFFIXED[0], article="3.9")])
+        with self.assertRaises(AssertionError):
+            resolve_gold_index(build_gold_index(self.SUFFIXED),
+                               self._q("131/2025/QH15", "Điều 11"))
 
 
 class TokenizerTests(unittest.TestCase):
