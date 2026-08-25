@@ -1,0 +1,137 @@
+so ca WDA (main, attempt0): 2
+
+====================================================================================================
+qid            : exact-112_2025_QH15-58   [tang exact]
+H3 -- gold trong top-5? : KHONG
+
+cau hoi        : Trong Luật QUY HOẠCH (số 112/2025/QH15), quy định về "Điều khoản chuyển tiếp" nằm ở Điều nào và nội dung ra sao?
+gold           : 112/2025/QH15 Dieu 58 | heading='Điều khoản chuyển tiếp'
+model dan      : 76/2025/QH15 Dieu 3 | heading='Điều khoản chuyển tiếp'
+va cham        : ['02/2016/QH14', '06/2022/QH15', '07/2026/QH16', '08/2022/QH15', '09/2012/QH13', '102/2016/QH13', '107/2016/QH13', '111/2025/QH15', '117/2025/QH15', '121/2025/QH15', '124/2025/QH15', '127/2025/QH15', '137/2025/QH15', '142/2025/QH15', '143/2025/QH15', '144/2025/QH15', '146/2025/QH15', '147/2025/QH15', '19/2023/QH15', '23/2018/QH14', '24/2008/QH12', '25/2008/QH12', '28/2009/QH12', '29/2018/QH14', '37/2018/QH14', '47/2014/QH13', '50/2005/QH11', '50/2014/QH13', '52/2010/QH12', '52/2014/QH13', '60/2014/QH13', '63/2025/QH15', '64/2025/QH15', '67/2011/QH12', '67/2025/QH15', '68/2006/QH11', '69/2014/QH13', '70/2025/QH15', '72/2020/QH14', '74/2014/QH13', '76/2025/QH15', '77/2025/QH15', '79/2025/QH15', '82/2015/QH13', '86/2025/QH15', '87/2025/QH15', '88/2015/QH13', '89/2025/QH15', '90/2015/QH13', '91/2015/QH13']
+
+top-5 truy hoi :
+   1. 76/2025/QH15     Dieu 3     'Điều khoản chuyển tiếp' <== MODEL DAN
+   2. 137/2025/QH15    Dieu 3     'Điều khoản chuyển tiếp'
+   3. 70/2025/QH15     Dieu 3     'Điều khoản chuyển tiếp'
+   4. 73/2025/QH15     Dieu 42    'Quy định chuyển tiếp'
+   5. 121/2025/QH15    Dieu 45    'Điều khoản chuyển tiếp'
+
+model answer   : Các trích đoạn văn bản luật được cung cấp không có thông tin về Luật QUY HOẠCH (số 112/2025/QH15). Do đó, không thể xác định Điều khoản chuyển tiếp của luật này.
+
+primary_evidence.quote:
+   'Điều 3. Điều khoản chuyển tiếp'
+
+--- THAN DIEU DUOC DAN (76/2025/QH15 Dieu 3) ---
+Điều 3. Điều khoản chuyển tiếp
+
+1. Đối với doanh nghiệp được đăng ký thành lập trước thời điểm Luật này có hiệu lực thi hành thì việc bổ sung thông tin về chủ sở hữu hưởng lợi của doanh nghiệp (nếu có), thông tin để xác định chủ sở hữu hưởng lợi của doanh nghiệp (nếu có) được thực hiện đồng thời tại thời điểm doanh nghiệp thực hiện thủ tục đăng ký thay đổi nội dung đăng ký doanh nghiệp, thông báo thay đổi nội dung đăng ký doanh nghiệp gần nhất, trừ trường hợp doanh nghiệp có yêu cầu bổ sung thông tin sớm hơn.
+
+2. Đối với các đợt chào bán trái phiếu doanh nghiệp riêng lẻ đã gửi nội dung công bố thông tin trước đợt chào bán cho Sở giao dịch chứng khoán trước ngày Luật này có hiệu lực thi hành thì tiếp tục thực hiện theo quy định của Luật Doanh nghiệp số 59/2020/QH14 đã được sửa đổi, bổ sung một số điều theo Luật số 03/2022/QH15.
+
+Luật này được Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam khóa XV, Kỳ họp thứ 9 thông qua ngày 17 tháng 6 năm 2025.
+
+ 
+
+ 
+
+	
+
+CHỦ TỊCH QUỐC HỘI
+
+
+
+
+Trần Thanh Mẫn
+
+--- THAN DIEU VANG (112/2025/QH15 Dieu 58) ---
+Điều 58. Điều khoản chuyển tiếp
+
+1. Quy hoạch, điều chỉnh quy hoạch đã được quyết định hoặc phê duyệt theo quy định của pháp luật trước ngày 10 tháng 12 năm 2025 được thực hiện như sau:
+
+a) Quy hoạch cấp quốc gia, quy hoạch vùng, quy hoạch tỉnh thời kỳ 2021-2030 và điều chỉnh quy hoạch cấp quốc gia, quy hoạch vùng, quy hoạch tỉnh thời kỳ 2021-2030 đã được quyết định hoặc phê duyệt trước ngày Luật này có hiệu lực thi hành được tiếp tục thực hiện đến hết thời kỳ quy hoạch hoặc đến khi được thay thế theo quy định của pháp luật;
+
+b) Quy hoạch đô thị và nông thôn, quy hoạch có tính chất kỹ thuật, chuyên ngành, điều chỉnh quy hoạch đô thị và nông thôn, điều chỉnh quy hoạch có tính chất kỹ thuật, chuyên ngành đã được phê duyệt trước ngày Luật này có hiệu lực thi hành được tiếp tục thực hiện đến hết thời kỳ quy hoạch hoặc thời hạn quy hoạch hoặc đến khi được thay thế theo quy định của pháp luật.
+
+2. Quy hoạch cấp quốc gia, quy hoạch vùng, quy hoạch tỉnh thời kỳ 2021-2030, điều chỉnh quy hoạch cấp quốc gia, quy hoạch vùng, quy hoạch tỉnh thời kỳ 2021-2030 đã được lập trước ngày 10 tháng 12 năm 2025 mà chưa được phê duyệt thì thực hiện như sau:
+
+a) Quy hoạch, điều chỉnh quy hoạch đã được lập
+
+====================================================================================================
+qid            : exact-52_2024_QH15-1   [tang exact]
+H3 -- gold trong top-5? : KHONG
+
+cau hoi        : Trong Luật Nhà ở xã hội (số 52/2024/QH15), quy định về "Sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội nhân dân Việt Nam" nằm ở Điều nào và nội dung ra sao?
+gold           : 52/2024/QH15 Dieu 1 | heading='Sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội nhân dân Việt Nam'
+model dan      : 98/2025/QH15 Dieu 2 | heading='Sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội nhân dân Việt Nam'
+va cham        : ['19/2008/QH12', '72/2014/QH13', '98/2025/QH15']
+
+top-5 truy hoi :
+   1. 72/2014/QH13     Dieu 3     'Chính phủ, cơ quan có thẩm quyền quy định chi tiết các đ'
+   2. 98/2025/QH15     Dieu 2     'Sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội n' <== MODEL DAN
+   3. 27/2023/QH15     Dieu 196   'Sửa đổi, bổ sung một số điều của các luật có liên quan'
+   4. 27/2023/QH15     Dieu 196   'Sửa đổi, bổ sung một số điều của các luật có liên quan'
+   5. 38/2024/QH15     Dieu 84    'Sửa đổi, bổ sung một số điều của các luật có liên quan'
+
+model answer   : Các trích đoạn được cung cấp không có thông tin về Luật Nhà ở xã hội (số 52/2024/QH15) và quy định về "Sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội nhân dân Việt Nam" trong luật này. Tuy nhiên, có trích đoạn [2] đề cập đến việc sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội nhân dân Việt Nam.
+
+primary_evidence.quote:
+   'Sửa đổi, bổ sung các điểm i, k, l và m khoản 1 Điều 11 như sau:\n\n “i) Sư đoàn trưởng, Chính ủy Sư đoàn; Chỉ huy trưởng, Chính ủy Bộ chỉ huy quân sự cấp tỉnh;\n\n k) Phó Sư đoàn trưởng, Phó Chính ủy Sư đoàn; Phó Chỉ huy trưởng, Phó Chính ủy Bộ chỉ huy quân sự cấp tỉnh;\n\n Lữ đoàn trưởng, Chính ủy Lữ đoàn;\n\n l) Phó Lữ đoàn trưởng, Phó Chính ủy Lữ đoàn; Trung đoàn trưởng, Chính ủy Trung đoàn;\n\n m) Phó Trung đoàn trưởng, Phó Chính ủy Trung đoàn;".\n\n 2. Sửa đổi, bổ sung khoản 2 Điều 15 như sau:\n\n “2. Sĩ'
+
+--- THAN DIEU DUOC DAN (98/2025/QH15 Dieu 2) ---
+Điều 2. Sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội nhân dân Việt Nam
+
+ 1. Sửa đổi, bổ sung các điểm i, k, l và m khoản 1 Điều 11 như sau:
+
+ “i) Sư đoàn trưởng, Chính ủy Sư đoàn; Chỉ huy trưởng, Chính ủy Bộ chỉ huy quân sự cấp tỉnh;
+
+ k) Phó Sư đoàn trưởng, Phó Chính ủy Sư đoàn; Phó Chỉ huy trưởng, Phó Chính ủy Bộ chỉ huy quân sự cấp tỉnh;
+
+ Lữ đoàn trưởng, Chính ủy Lữ đoàn;
+
+ l) Phó Lữ đoàn trưởng, Phó Chính ủy Lữ đoàn; Trung đoàn trưởng, Chính ủy Trung đoàn;
+
+ m) Phó Trung đoàn trưởng, Phó Chính ủy Trung đoàn;”.
+
+ 2. Sửa đổi, bổ sung khoản 2 Điều 15 như sau:
+
+ “2. Sĩ quan Quân đội nhân dân biệt phái được bầu giữ chức vụ Chủ nhiệm Ủy ban Quốc phòng, An ninh và Đối ngoại của Quốc hội có cấp bậc quân hàm cao nhất là Thượng tướng; sĩ quan Quân đội nhân dân biệt phái được phê chuẩn giữ chức vụ Phó Chủ nhiệm Ủy ban Quốc phòng, An ninh và Đối ngoại của Quốc hội hoặc được bổ nhiệm chức vụ Thứ trưởng hoặc chức vụ, chức danh tương đương có cấp bậc quân hàm cao nhất là Trung tướng; sĩ quan Quân đội nhân dân biệt phái được phê chuẩn giữ chức vụ Ủy viên là đại biểu Quốc hội hoạt động chuyên trách tại Ủy ban Quốc phòng, An ninh và Đối ngoại của Quốc hội hoặc được bổ nhiệm chức vụ Tổ
+
+--- THAN DIEU VANG (52/2024/QH15 Dieu 1) ---
+Điều 1. Sửa đổi, bổ sung một số điều của Luật Sĩ quan Quân đội nhân dân Việt Nam
+
+1. Sửa đổi, bổ sung Điều 11 như sau:
+
+“Điều 11. Chức vụ, chức danh của sĩ quan
+
+1. Chức vụ cơ bản của sĩ quan gồm có:
+
+a) Bộ trưởng Bộ Quốc phòng;
+
+b) Tổng Tham mưu trưởng; Chủ nhiệm Tổng cục Chính trị;
+
+c) Thứ trưởng Bộ Quốc phòng;
+
+d) Phó Tổng Tham mưu trưởng; Phó Chủ nhiệm Tổng cục Chính trị;
+
+đ) Chủ nhiệm Tổng cục, Tổng cục trưởng, Chính ủy Tổng cục;
+
+Tư lệnh, Chính ủy: Quân khu, Quân chủng, Bộ đội Biên phòng, Quân đoàn;
+
+e) Phó Chủ nhiệm Tổng cục, Phó Tổng cục trưởng, Phó Chính ủy Tổng cục;
+
+Phó Tư lệnh, Phó Chính ủy: Quân khu, Quân chủng, Bộ đội Biên phòng, Quân đoàn;
+
+g) Tư lệnh, Chính ủy: Binh chủng, Vùng Hải quân;
+
+h) Phó Tư lệnh, Phó Chính ủy: Binh chủng, Vùng Hải quân;
+
+i) Sư đoàn trưởng, Chính ủy Sư đoàn; Chỉ huy trưởng, Chính ủy Bộ chỉ huy quân sự cấp tỉnh; Chỉ huy trưởng, Chính ủy Bộ chỉ huy Bộ đội Biên phòng cấp tỉnh;
+
+k) Phó Sư đoàn trưởng, Phó Chính ủy Sư đoàn; Phó Chỉ huy trưởng, Phó Chính ủy Bộ chỉ huy quân sự cấp tỉnh; Phó Chỉ huy trưởng, Phó Chính ủy Bộ chỉ huy Bộ đội Biên phòng cấp tỉnh;
+
+Lữ đoàn trưởng, Chính ủy Lữ đoàn;
+
+l) Phó Lữ đoàn trưởng, Phó Chính ủy Lữ đoàn;
+
+Trung đoàn 
+
