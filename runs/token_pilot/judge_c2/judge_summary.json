@@ -37,7 +37,6 @@
   "errors": [],
   "judge_type": "c2_targeted",
   "judge_runs": 3,
-  "split": "token_pilot",
   "verdicts": {
     "PASS": 59,
     "FAIL": 1
@@ -46,8 +45,11 @@
   "unstable_qids": {
     "n": 1,
     "of": 20,
-    "qids": [
-      "pilot-exact-68_2025_QH15-37"
+    "units": [
+      [
+        "pilot-exact-68_2025_QH15-37",
+        1
+      ]
     ]
   }
 }

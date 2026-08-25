@@ -183,10 +183,13 @@ def main() -> int:
                  sum(1 for x in done if not x["judge_parse_ok"])))
 
     # Do lech giua cac luot: PROTOCOL muc H4 doi con so nay de so voi Arm B tat dinh.
-    by_qid = collections.defaultdict(set)
+    # Nhom theo (qid, generation_run_id), KHONG phai rieng qid: subset lap co ba luot
+    # SINH khac nhau cho cung mot qid, nen gom lai se tinh chenh lech giua cac CAU TRA
+    # LOI thanh chenh lech giua cac luot CHAM -- do nham dung cai H4 can do.
+    by_unit = collections.defaultdict(set)
     for x in rows:
-        by_qid[x["qid"]].add(x["judge_verdict"])
-    unstable = sorted(q for q, v in by_qid.items() if len(v) > 1)
+        by_unit[(x["qid"], x["generation_run_id"])].add(x["judge_verdict"])
+    unstable = sorted(k for k, v in by_unit.items() if len(v) > 1)
 
     # GHI TRUOC, tong ket SAU. Ban ghi la thu DA TRA TIEN; ban tong ket tinh lai
     # luc nao cung duoc. Tong ket truoc roi vo la mat sach mot lo cham da mua.
@@ -201,11 +204,11 @@ def main() -> int:
         "pricing_source": PRICING_SOURCE,
         "verdicts": dict(collections.Counter(x["judge_verdict"] for x in rows)),
         "parse_failures": sum(1 for x in rows if not x["judge_parse_ok"]),
-        "unstable_qids": {"n": len(unstable), "of": len(by_qid), "qids": unstable},
+        "unstable_qids": {"n": len(unstable), "of": len(by_unit), "units": [list(k) for k in unstable]},
     })
     (args.out / "judge_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("\nkhong tat dinh: %d/%d qid doi verdict giua cac luot" % (len(unstable), len(by_qid)))
+    print("\nkhong tat dinh: %d/%d qid doi verdict giua cac luot" % (len(unstable), len(by_unit)))
     print("da ghi %s/{judge_records.jsonl,judge_summary.json}" % args.out)
     print(json.dumps({k: summary[k] for k in
                       ("calls", "tokens", "latency_ms", "cost_usd", "verdicts",

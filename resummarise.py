@@ -17,10 +17,13 @@ rows = [json.loads(x) for x in (out / "judge_records.jsonl").read_text(
     encoding="utf-8").splitlines() if x]
 model = rows[0]["model"]
 
-by_qid = collections.defaultdict(set)
+# Nhom theo (qid, generation_run_id), KHONG phai rieng qid: subset lap co ba luot
+# SINH khac nhau cho cung mot qid.
+by_unit = collections.defaultdict(set)
 for x in rows:
-    by_qid[x["qid"]].add(x["judge_verdict"])
-unstable = sorted(q for q, v in by_qid.items() if len(v) > 1)
+    by_unit[(x["qid"], x["generation_run_id"])].add(x["judge_verdict"])
+unstable = sorted(by_unit)
+unstable = [k for k in unstable if len(by_unit[k]) > 1]
 
 summary = summarise(rows, model)
 summary.update({
@@ -29,7 +32,7 @@ summary.update({
     "pricing_source": PRICING_SOURCE,
     "verdicts": dict(collections.Counter(x["judge_verdict"] for x in rows)),
     "parse_failures": sum(1 for x in rows if not x["judge_parse_ok"]),
-    "unstable_qids": {"n": len(unstable), "of": len(by_qid), "qids": unstable},
+    "unstable_qids": {"n": len(unstable), "of": len(by_unit), "units": [list(k) for k in unstable]},
 })
 (out / "judge_summary.json").write_text(
     json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

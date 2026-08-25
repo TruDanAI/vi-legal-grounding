@@ -115,6 +115,25 @@ def unit_key(record: dict) -> tuple:
     return (record["qid"], record["generation_run_id"], record["repair_attempt"])
 
 
+def heal_jsonl(path: Path) -> int:
+    """Cat bo dong CUT o cuoi file, tra ve so byte da bo.
+
+    Bo qua dong cut khi ĐỌC là chưa đủ. Nếu crash để lại `{"qid": "q3", "generation`
+    (không newline) thì lần chạy sau mở bằng `"a"` sẽ nối bản ghi mới vào **ngay sau**
+    mảnh đó: `{"qid": "q3", "generation{"qid": "q3", ...}` — lượt gọi API vừa trả tiền
+    lại thành một dòng hỏng vĩnh viễn. Phải CẮT trước khi ghi tiếp.
+    """
+    if not path.is_file():
+        return 0
+    data = path.read_bytes()
+    if not data or data.endswith(b"\n"):
+        return 0
+    cut = data.rfind(b"\n")
+    keep = data[:cut + 1] if cut >= 0 else b""      # khong co newline nao -> bo het
+    path.write_bytes(keep)
+    return len(data) - len(keep)
+
+
 def completed_units(path: Path) -> set:
     """Doc lai nhung don vi da ghi, de chay lai thi BO QUA chung.
 
@@ -211,8 +230,13 @@ def _judge(record: dict, corpus_index: dict, gate_enabled: bool) -> dict:
     return record
 
 
-def generate_one(client, model, q, context, corpus_index, run_id):
-    """Arm A: sinh MOT lan, khong cong, khong sua."""
+def generate_one(client, model, q, context, corpus_index, run_id, role="main"):
+    """Arm A: sinh MOT lan, khong cong, khong sua.
+
+    `role` PHAI truyen dung: `scoring.score` loc H1 bang `generation_role == "main"`.
+    Gan "main" cho ca hai luot lap thi 99 qid subset bi dem BA lan trong uoc luong
+    khang dinh chinh -- hong dung cai H1 dang do.
+    """
     from google.genai import types
 
     response, meta = call_model(
@@ -221,7 +245,7 @@ def generate_one(client, model, q, context, corpus_index, run_id):
         **{k: q[k] for k in ("qid", "gold_doc", "gold_article", "heading", "stratum")},
         "collision_count": q.get("collision_count", 1),
         "generation_run_id": run_id,
-        "generation_role": "main",
+        "generation_role": role,
         "repair_attempt": 0,
         "gate_enabled": False,
         "output": None if response is None else (response.text or ""),
@@ -237,7 +261,7 @@ def generate_one(client, model, q, context, corpus_index, run_id):
     return [_judge(record, corpus_index, gate_enabled=False)]
 
 
-def repair_one(client, model, base, q, context, corpus_index, run_id):
+def repair_one(client, model, base, q, context, corpus_index):
     """Arm B: DUNG LAI cau tra loi cua Arm A, chi goi API cho luot sua.
 
     Ban ghi attempt-0 duoc CHEP tu Arm A (cung `output`, cung token da tieu) va chi
@@ -245,8 +269,9 @@ def repair_one(client, model, base, q, context, corpus_index, run_id):
     """
     from google.genai import types
 
-    attempt0 = _judge({**base, "gate_enabled": True, "generation_run_id": run_id},
-                      corpus_index, gate_enabled=True)
+    # GIU NGUYEN `generation_run_id` va `generation_role` cua ban goc: Arm B cham
+    # dung luot sinh do, khong phai mot luot khac cung qid.
+    attempt0 = _judge({**base, "gate_enabled": True}, corpus_index, gate_enabled=True)
     records = [attempt0]
     if attempt0["decision"] != "repair":
         return records
@@ -258,8 +283,9 @@ def repair_one(client, model, base, q, context, corpus_index, run_id):
     response, meta = call_model(client, model, contents, _config(types))
     record = {**{k: attempt0[k] for k in
                  ("qid", "gold_doc", "gold_article", "heading", "stratum", "collision_count",
-                  "generation_role", "model", "retrieval_config", "retrieval_mode")},
-              "generation_run_id": run_id, "repair_attempt": 1, "gate_enabled": True,
+                  "generation_role", "generation_run_id", "model", "retrieval_config",
+                  "retrieval_mode")},
+              "repair_attempt": 1, "gate_enabled": True,
               "output": None if response is None else (response.text or ""),
               "usage": usage_of(response) if response is not None else {}, **meta}
     if response is None:
@@ -334,6 +360,12 @@ def main() -> int:
     ap.add_argument("--from-records", type=Path, default=None,
                     help="BAT BUOC voi --arm B: records.jsonl cua Arm A")
     ap.add_argument("--run-id", type=int, default=1)
+    ap.add_argument("--role", choices=("main", "reproducibility"), default="main",
+                    help="`scoring.score` loc H1 bang `generation_role == main`. Hai luot "
+                         "lap PHAI la `reproducibility`, khong thi 99 qid subset bi dem "
+                         "ba lan trong uoc luong khang dinh chinh.")
+    ap.add_argument("--only-subset", action="store_true",
+                    help="chi chay 99 qid trong data/repeat_subset.json (luot lap 2 va 3)")
     ap.add_argument("--limit", type=int, default=None, help="chi de go loi")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--max-cost-usd", type=float, default=1.0,
@@ -341,6 +373,11 @@ def main() -> int:
     args = ap.parse_args()
     assert (args.arm == "B") == bool(args.from_records), (
         "Arm B PHAI co --from-records (dung lai dau ra cua Arm A); Arm A thi khong duoc co")
+    # Vo NGAY o buoc doc tham so, truoc khi cham vao file nao: luot lap gan nham role
+    # `main` se lam 99 qid subset bi dem ba lan trong uoc luong khang dinh chinh.
+    assert (args.run_id == 1) == (args.role == "main"), (
+        "run_id=%d di voi role=%s -- luot 1 la `main`, luot 2 va 3 la `reproducibility`"
+        % (args.run_id, args.role))
 
     from google import genai
 
@@ -356,8 +393,13 @@ def main() -> int:
     ranked = {h["qid"]: h["ranked"] for h in payload["hits"][key]}
     assert set(ranked) >= {q["qid"] for q in questions}, "thieu ngu canh truy hoi cho vai qid"
 
+    if args.only_subset:
+        subset = json.loads((DATA / "repeat_subset.json").read_text(encoding="utf-8"))
+        keep = set(subset["qids"])
+        questions = [q for q in questions if q["qid"] in keep]
+        assert len(questions) == subset["n"], "subset lech: %d/%d" % (len(questions), subset["n"])
+        print("  subset lap: %d qid (seed %s)" % (len(questions), subset["seed"]))
     corpus_index = build_corpus_index(passages)
-    gate_enabled = args.arm == "B"
     if args.limit:
         questions = questions[:args.limit]
 
@@ -369,6 +411,9 @@ def main() -> int:
     # xuong dia, crash khong duoc bat sinh lai no.
     args.out.mkdir(parents=True, exist_ok=True)
     dest = args.out / "records.jsonl"
+    dropped = heal_jsonl(dest)            # cat dong cut TRUOC khi mo append
+    if dropped:
+        print("  da cat %d byte cua mot dong ghi do dang (unit do se sinh lai)" % dropped)
     done = completed_units(dest)
     records = load_jsonl(dest) if dest.is_file() else []
     if done:
@@ -377,38 +422,54 @@ def main() -> int:
     client = genai.Client()
     spent = 0.0
     price = PRICING.get(model, {"in": 0.0, "out": 0.0})
-    base_by_qid = {}
+    cost_of = lambda rs: sum(r["usage"].get("prompt_tokens", 0) * price["in"]      # noqa: E731
+                             + r["usage"].get("output_tokens", 0) * price["out"]
+                             for r in rs) / 1e6
+
+    # Arm B duyet theo BAN GHI cua Arm A, khong theo danh sach cau hoi: mot qid co the
+    # co ba luot sinh (run_id 1/2/3), va `{qid: record}` se bop ba luot thanh mot.
     if args.arm == "B":
         base = [r for r in load_jsonl(args.from_records) if r["repair_attempt"] == 0]
-        base_by_qid = {r["qid"]: r for r in base}
-        missing = [q["qid"] for q in questions if q["qid"] not in base_by_qid]
-        assert not missing, "Arm A thieu ban ghi cho %d qid, vd %s" % (len(missing), missing[:3])
+        by_run = {(r["qid"], r["generation_run_id"]): r for r in base}
+        assert len(by_run) == len(base), "ban ghi Arm A trung khoa (qid, generation_run_id)"
+        qmap = {q["qid"]: q for q in questions}
+        work = [(by_run[k], qmap[k[0]]) for k in sorted(by_run) if k[0] in qmap]
+        print("  Arm B: %d luot sinh cua Arm A (theo qid+run_id)" % len(work))
+    else:
+        work = [(None, q) for q in questions]
+
+    # Tran chi la tran CUA CA LAN CHAY, ke ca sau khi chay lai: dung lai tu 0 thi no
+    # chi con la tran cua doan con lai.
+    prior = [r for r in records
+             if (args.arm == "A" or r.get("repair_attempt", 0) >= 1) and r["error"] is None]
+    spent = cost_of(prior)
+    if prior:
+        print("  da tieu truoc do: $%.4f (tinh vao tran)" % spent)
 
     sink = open(dest, "a", encoding="utf-8")
-    for i, q in enumerate(questions, start=1):
+    for i, (base_row, q) in enumerate(work, start=1):
         if spent > args.max_cost_usd:
             print("  DUNG: da tieu $%.4f, vuot tran $%.2f" % (spent, args.max_cost_usd))
             break
-        if (q["qid"], args.run_id, 0) in done:
+        run_id = args.run_id if args.arm == "A" else base_row["generation_run_id"]
+        if (q["qid"], run_id, 0) in done:
             continue                      # da tra tien roi, khong mua lai
         context = build_context(passages, ranked[q["qid"]][:TOP_K])
         if args.arm == "A":
-            rows = generate_one(client, model, q, context, corpus_index, args.run_id)
+            rows = generate_one(client, model, q, context, corpus_index, run_id, args.role)
             billed = rows
         else:
-            rows = repair_one(client, model, base_by_qid[q["qid"]], q, context,
-                              corpus_index, args.run_id)
+            rows = repair_one(client, model, base_row, q, context, corpus_index)
             billed = rows[1:]      # attempt-0 la ban chep cua Arm A, KHONG tinh tien lai
         for r in rows:
             sink.write(json.dumps(r, ensure_ascii=False) + chr(10))
         sink.flush()
         os.fsync(sink.fileno())           # crash sau dong nay khong lam mat ban ghi
         records.extend(rows)
-        spent += sum(r["usage"].get("prompt_tokens", 0) * price["in"]
-                     + r["usage"].get("output_tokens", 0) * price["out"] for r in billed) / 1e6
+        spent += cost_of(billed)
         last = rows[-1]
-        print("  [%2d/%d] %-30s %-14s %-9s %6.0fms in=%s out=%s%s"
-              % (i, len(questions), q["qid"], last["label"], last["decision"],
+        print("  [%4d/%d] %-30s run=%d %-14s %-9s %6.0fms in=%s out=%s%s"
+              % (i, len(work), q["qid"], run_id, last["label"], last["decision"],
                  last["latency_ms"], last["usage"].get("prompt_tokens", "-"),
                  last["usage"].get("output_tokens", "-"),
                  "  SUA" if len(rows) > 1 else ""))

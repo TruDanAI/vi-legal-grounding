@@ -12,6 +12,7 @@ from pathlib import Path
 from generate import (
     GATE_REASON,
     completed_units,
+    heal_jsonl,
     unit_key,
     MAX_REPAIR,
     PRICING,
@@ -218,6 +219,87 @@ class ResumeTests(unittest.TestCase):
                 h.write(json.dumps(self._row("q2"), ensure_ascii=False) + chr(10))
             self.assertEqual({("q1", 1, 0), ("q2", 1, 0)}, completed_units(f))
             self.assertEqual(2, len(f.read_text(encoding="utf-8").strip().split(chr(10))))
+
+
+class TornWriteResumeTests(unittest.TestCase):
+    """Bo qua dong cut khi DOC la chua du: lan append tiep theo se dinh ban ghi moi
+    vao ngay sau manh cut, va luot goi API vua tra tien thanh mot dong hong VINH VIEN."""
+
+    def _row(self, qid, run=1, attempt=0):
+        return {"qid": qid, "generation_run_id": run, "repair_attempt": attempt}
+
+    def test_end_to_end_torn_write_then_resume_then_append(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "records.jsonl"
+            # 1. hai ban ghi hop le
+            f.write_text("".join(json.dumps(self._row(q), ensure_ascii=False) + chr(10)
+                                 for q in ("q1", "q2")), encoding="utf-8")
+            # 2. crash giua chung: nua ban ghi thu ba, KHONG newline
+            with open(f, "a", encoding="utf-8") as h:
+                h.write('{"qid": "q3", "generation_run')
+            # 3. khoi dong lai -> don dep
+            dropped = heal_jsonl(f)
+            self.assertGreater(dropped, 0, "phai cat bo manh cut")
+            # 4. ghi tiep ban ghi thu ba cho tron ven
+            with open(f, "a", encoding="utf-8") as h:
+                h.write(json.dumps(self._row("q3"), ensure_ascii=False) + chr(10))
+            # 5. toan bo file phai parse duoc
+            lines = [l for l in f.read_text(encoding="utf-8").split(chr(10)) if l.strip()]
+            parsed = [json.loads(l) for l in lines]        # vo o day = that bai
+            # 6. dung ba ban ghi, ba khoa hop thanh
+            self.assertEqual(3, len(parsed))
+            self.assertEqual({("q1", 1, 0), ("q2", 1, 0), ("q3", 1, 0)},
+                             completed_units(f))
+
+    def test_heal_leaves_a_well_formed_file_untouched(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "records.jsonl"
+            body = json.dumps(self._row("q1"), ensure_ascii=False) + chr(10)
+            f.write_text(body, encoding="utf-8")
+            self.assertEqual(0, heal_jsonl(f))
+            self.assertEqual(body, f.read_text(encoding="utf-8"))
+
+    def test_heal_on_a_file_with_no_newline_at_all_empties_it(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "records.jsonl"
+            f.write_text('{"qid": "q1", "gener', encoding="utf-8")
+            heal_jsonl(f)
+            self.assertEqual("", f.read_text(encoding="utf-8"))
+            self.assertEqual(set(), completed_units(f))
+
+    def test_heal_is_a_noop_on_a_missing_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(0, heal_jsonl(Path(d) / "nope.jsonl"))
+
+
+class ArmBIdentityTests(unittest.TestCase):
+    """Mot qid trong subset lap co BA luot sinh. Index theo rieng `qid` bop ba cai
+    thanh mot, va Arm B se cham/sua NHAM luot."""
+
+    BASE = [{"qid": "q1", "generation_run_id": 1, "repair_attempt": 0, "output": "A"},
+            {"qid": "q1", "generation_run_id": 2, "repair_attempt": 0, "output": "B"},
+            {"qid": "q1", "generation_run_id": 3, "repair_attempt": 0, "output": "C"}]
+
+    def test_indexing_by_qid_alone_loses_two_of_three_runs(self):
+        collapsed = {r["qid"]: r for r in self.BASE}
+        self.assertEqual(1, len(collapsed), "day la hanh vi SAI dang duoc chan")
+        self.assertEqual("C", collapsed["q1"]["output"], "last-row-wins")
+
+    def test_composite_key_keeps_every_generation_run(self):
+        by_run = {(r["qid"], r["generation_run_id"]): r for r in self.BASE}
+        self.assertEqual(3, len(by_run))
+        self.assertEqual("A", by_run[("q1", 1)]["output"])
+        self.assertEqual("B", by_run[("q1", 2)]["output"])
+        self.assertEqual("C", by_run[("q1", 3)]["output"])
+
+    def test_trajectory_identity_also_separates_repair_attempts(self):
+        rows = self.BASE + [{"qid": "q1", "generation_run_id": 2, "repair_attempt": 1,
+                             "output": "B-sua"}]
+        self.assertEqual(4, len({unit_key(r) for r in rows}))
 
 
 if __name__ == "__main__":
