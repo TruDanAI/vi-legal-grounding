@@ -165,6 +165,30 @@ class PopulationTests(unittest.TestCase):
         self.assertEqual(0, out["oracle"]["wda_subset"], "OTHER_WD khong phai WDA")
 
 
+class NonCitationTests(unittest.TestCase):
+    """Ca khong-trich-dan bi CHAN luc van hanh, nhung KHONG duoc vao mau so cua H4'."""
+
+    def _rec(self, qid, out):
+        return {"qid": qid, "generation_run_id": 1, "generation_role": "main",
+                "repair_attempt": 0, "stratum": "exact", "gold_doc": "91/2015/QH13",
+                "gold_article": "3", "heading": "giải thích từ ngữ",
+                "error": None, "output": out}
+
+    def test_no_citation_and_parse_fail_stay_out_of_the_denominator(self):
+        arm_a = [self._rec("q1", json.dumps({"answer": "khong ro", "primary_evidence": None})),
+                 self._rec("q2", "khong phai JSON"),
+                 self._rec("q3", json.dumps({"answer": "x", "related_evidence": [],
+                                             "primary_evidence": {"doc_num": "01/2016/QH14",
+                                                                  "article": "3",
+                                                                  "quote": "x" * 30}}))]
+        judges = {"c2_targeted": [jrow(q, 1, "FAIL") for q in ("q1", "q2", "q3")]}
+        out = analyse(arm_a, judges, INDEX)
+        self.assertEqual(1, out["oracle"]["g3_violation"],
+                         "chi q3 (dan sang van ban khac) moi la g3_violation")
+        self.assertEqual({"NO_CITATION": 1, "PARSE_FAIL": 1, "WDA": 1},
+                         out["oracle"]["label_counts"])
+
+
 class NoiseTests(unittest.TestCase):
     def test_noise_is_max_minus_min_wda_rate_per_stratum(self):
         # 2 qid/tang de ty le nhay 0 / .5 / 1 duoc

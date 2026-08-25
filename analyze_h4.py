@@ -27,7 +27,7 @@ import collections
 import json
 from pathlib import Path
 
-from scoring import PRIMARY_CONTRAST, build_corpus_index, classify, gate_checks
+from scoring import build_corpus_index, classify, structural_g3_violation
 
 # `judge.py`: verdict "FAIL" nghĩa la judge NOI RANG co van de -> tuc la no BAT duoc.
 JUDGE_CAUGHT = "FAIL"
@@ -46,13 +46,15 @@ def oracle_units(records: list[dict], corpus_index: dict) -> dict:
         if r["repair_attempt"] != 0:
             continue
         labelled = classify(r, corpus_index)
-        checks = gate_checks(labelled, r)
         out[(r["qid"], r["generation_run_id"])] = {
             "role": r["generation_role"],
             "stratum": r["stratum"],
             "gold_doc": r["gold_doc"],
             "label": labelled["label"],
-            "g3_violation": not checks["G3_entity_match"],
+            # Bien NGHIEN CUU, KHONG phai dau ra fail-closed cua cong: `gate_checks`
+            # tra G3=False khi khong co bang chung, va dung no o day se dem
+            # NO_CITATION/PARSE_FAIL vao mau so cua H4'.
+            "g3_violation": structural_g3_violation(labelled, r),
             "wda": labelled["label"] == "WDA",
         }
     return out
@@ -179,6 +181,14 @@ def analyse(arm_a: list[dict], judges: dict, corpus_index: dict) -> dict:
             "population": "99 qid da dong bang (33/tang), cung tap qid o ca ba luot",
             "per_stratum": noise,
         },
+        "seed_provenance": {
+            "protocol_wording": "PROTOCOL muc 6: ba luot Arm A dung `cung seed`",
+            "actual": "seed KHONG duoc dat o ca ba luot (cau hinh sinh da dong bang)",
+            "deviation": True,
+            "reading": ("do lap lai do duoc la do ngau nhien QUAN SAT DUOC duoi cac lan "
+                        "goi khong seed, giong het nhau ve cau hinh -- khong phai tinh "
+                        "tat dinh duoi mot seed co dinh. Ghi TRUOC khi doc ket qua."),
+        },
         "judges": {},
     }
 
@@ -204,25 +214,42 @@ def analyse(arm_a: list[dict], judges: dict, corpus_index: dict) -> dict:
     # H4 goc (PROTOCOL muc H4): bac bo neu bat(B) - bat(C) < 2 x nhieu. Oracle bat
     # 100% g3_violation THEO CAU TRUC (G3 chinh la phep so do), nen bat(B) - bat(C)
     # rut gon thanh dung ty le bo sot cua judge.
-    strata_noise = [v["noise"] for v in noise.values() if v.get("noise") is not None]
-    registered = 2 * max(strata_noise) if strata_noise else None
+    #
+    # Nguong giu RIENG TUNG TANG. PROTOCOL muc 6 dinh nghia nhieu rieng cho exact /
+    # near / none va KHONG dang ky luat gop ba gia tri do thanh mot so. Tu lay max
+    # (hay mean, hay min) la tu che ra tieu chi sau khi da thay du lieu.
+    per_stratum_threshold = {k: (2 * v["noise"] if v.get("noise") is not None else None)
+                             for k, v in noise.items()}
     report["h4_threshold"] = {
         "rule": "bac bo neu bat(B) - bat(C) < 2 x nhieu (PROTOCOL muc H4)",
         "oracle_catch_rate": 1.0,
         "note": ("bat(B) = 1,0 THEO CAU TRUC: g3_violation duoc dinh nghia bang chinh "
                  "phep kiem G3, nen hieu so rut gon thanh ty le bo sot cua judge"),
-        "noise_max_across_strata": max(strata_noise) if strata_noise else None,
-        "registered_threshold_2x_noise": registered,
+        "noise_by_stratum": {k: v.get("noise") for k, v in noise.items()},
+        "threshold_2x_by_stratum": per_stratum_threshold,
+        "overall_threshold": None,
+        "overall_threshold_status": (
+            "KHONG duoc xac dinh duy nhat boi protocol: muc 6 dinh nghia nhieu rieng "
+            "tung tang nhung khong dang ky cach gop thanh mot nguong tong. Bao cao so "
+            "sanh theo tung tang; ty le bo sot tong the van ghi lai o dang tho."),
         "scale_caveat": ("nhieu do tren ty le WDA giua cac luot SINH, con dai luong cua "
                          "H4' la ty le bo sot cua JUDGE tren g3_violation -- hai thang do "
                          "khac nhau. Luat da dang ky truoc nen van ap dung nguyen van, "
                          "nhung phai ghi ro cho nguoi doc"),
     }
-    if registered is not None:
-        for judge_type, block in report["judges"].items():
-            for rid, run in block["per_judge_run"].items():
-                g3 = run["on_g3_violation"]
-                run["claimable"] = (g3["miss_rate"] >= registered) if g3["estimable"] else None
+    for judge_type, block in report["judges"].items():
+        for rid, run in block["per_judge_run"].items():
+            g3 = run["on_g3_violation"]
+            if not g3["estimable"]:
+                run["claimable_by_stratum"] = None
+                continue
+            # So ty le bo sot TONG THE voi nguong CUA TUNG TANG, va noi ro day la so
+            # sanh tho: protocol khong dang ky cach gop ba nguong lai.
+            run["claimable_by_stratum"] = {
+                k: (g3["miss_rate"] >= t) if t is not None else None
+                for k, t in per_stratum_threshold.items()}
+            run["claimable_overall"] = None      # khong co luat gop da dang ky
+
     return report
 
 

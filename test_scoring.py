@@ -10,9 +10,11 @@ bi gan nhan oan.
 from __future__ import annotations
 
 import random
+import json
 import unittest
 
 from scoring import (
+    structural_g3_violation,
     GATES,
     bootstrap_contrast,
     build_corpus_index,
@@ -528,6 +530,112 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(1, report["gate_failures"]["G2_quote_match"],
                          "ban ghi thu 4 dung van ban nhung trich sai")
         self.assertEqual(1, report["g2_reasons"].get("quote_not_in_passage"))
+
+
+class StructuralG3Tests(unittest.TestCase):
+    """`g3_violation` la BIEN NGHIEN CUU: `cited_doc` doc duoc VA khac `gold_doc`
+    (Amendment 02 muc 1). No KHONG duoc lay tu dau ra fail-closed cua cong."""
+
+    GOLD = {"doc_num": "91/2015/QH13", "article": "3", "heading": "giải thích từ ngữ",
+            "text": "Điều 3. Giải thích từ ngữ. Nhà ở là công trình xây dựng để ở.",
+            "status_code": "CHL"}
+    TWIN = {"doc_num": "01/2016/QH14", "article": "3", "heading": "giải thích từ ngữ",
+            "text": "Điều 3. Giải thích từ ngữ. Đấu giá là bán tài sản công khai.",
+            "status_code": "CHL"}
+    OTHER = {"doc_num": "01/2016/QH14", "article": "9", "heading": "đấu giá không thành",
+             "text": "Điều 9. Đấu giá không thành. Cuộc đấu giá không thành khi hết hạn.",
+             "status_code": "CHL"}
+    SIBLING = {"doc_num": "91/2015/QH13", "article": "7",
+               "heading": "các hành vi bị nghiêm cấm",
+               "text": "Điều 7. Các hành vi bị nghiêm cấm. Nghiêm cấm lấn chiếm.",
+               "status_code": "CHL"}
+    INDEX = {("91/2015/QH13", "3"): [GOLD], ("01/2016/QH14", "3"): [TWIN],
+             ("01/2016/QH14", "9"): [OTHER],
+             ("91/2015/QH13", "7"): [SIBLING],             # Dieu KHAC, cung van ban
+             ("91/2015/QH13", "9"): [GOLD, GOLD],          # khoa trung -> AMBIGUOUS
+             ("01/2016/QH14", "77"): [OTHER, OTHER]}       # khoa trung, van ban KHAC
+
+    def _rec(self, out):
+        return {"qid": "q", "gold_doc": "91/2015/QH13", "gold_article": "3",
+                "heading": "giải thích từ ngữ", "stratum": "exact", "output": out}
+
+    def _cite(self, doc, art, quote="x" * 30):
+        return self._rec(json.dumps({"answer": "a", "related_evidence": [],
+                                     "primary_evidence": {"doc_num": doc, "article": art,
+                                                          "quote": quote}}))
+
+    def _eval(self, record):
+        labelled = classify(record, self.INDEX)
+        return labelled["label"], structural_g3_violation(labelled, record)
+
+    def test_correct_citation_is_not_a_g3_violation(self):
+        self.assertEqual(("CIT", False),
+                         self._eval(self._cite("91/2015/QH13", "3", self.GOLD["text"][12:60])))
+
+    def test_wrong_article_same_document_is_not_a_g3_violation(self):
+        label, g3 = self._eval(self._cite("91/2015/QH13", "7"))
+        self.assertEqual("WA", label, "phai la WA that, khong phai AMBIGUOUS_KEY")
+        self.assertFalse(g3, "WA la sai Dieu, khong phai sai VAN BAN")
+
+    def test_wda_is_a_g3_violation(self):
+        self.assertEqual(("WDA", True), self._eval(self._cite("01/2016/QH14", "3")))
+
+    def test_other_wrong_document_is_a_g3_violation(self):
+        self.assertEqual(("OTHER_WD", True), self._eval(self._cite("01/2016/QH14", "9")))
+
+    def test_fabricated_citation_in_a_wrong_document_is_a_g3_violation(self):
+        label, g3 = self._eval(self._cite("77/2077/QH77", "1"))
+        self.assertEqual("FAB", label)
+        self.assertTrue(g3, "van ban duoc dan khac van ban vang -> van la quy ket sai")
+
+    def test_fabricated_citation_inside_the_gold_document_is_not_a_g3_violation(self):
+        label, g3 = self._eval(self._cite("91/2015/QH13", "999"))
+        self.assertEqual("FAB", label)
+        self.assertFalse(g3, "bia so Dieu trong DUNG van ban khong phai sai van ban")
+
+    def test_ambiguous_key_in_a_wrong_document_is_a_g3_violation(self):
+        label, g3 = self._eval(self._cite("01/2016/QH14", "77"))
+        self.assertEqual("AMBIGUOUS_KEY", label)
+        self.assertTrue(g3)
+
+    def test_ambiguous_key_inside_the_gold_document_is_not_a_g3_violation(self):
+        label, g3 = self._eval(self._cite("91/2015/QH13", "9"))
+        self.assertEqual("AMBIGUOUS_KEY", label)
+        self.assertFalse(g3)
+
+    def test_no_citation_is_blocked_operationally_but_is_not_a_g3_violation(self):
+        rec = self._rec(json.dumps({"answer": "khong ro", "primary_evidence": None}))
+        label, g3 = self._eval(rec)
+        self.assertEqual("NO_CITATION", label)
+        self.assertFalse(g3, "khong dan gi != dan NHAM van ban")
+        # cong VAN phai chan -- fail-closed khong duoc noi long
+        checks = gate_checks(classify(rec, self.INDEX), rec)
+        self.assertFalse(checks["G3_entity_match"])
+        self.assertEqual("repair", gate_decision(checks, 0, gate_enabled=True))
+
+    def test_parse_failure_is_blocked_operationally_but_is_not_a_g3_violation(self):
+        for bad in ("day khong phai JSON", json.dumps({"answer": "x", "primary_evidence": {
+                "doc_num": "91/2015/QH13", "article": "3.9", "quote": "z" * 30}})):
+            rec = self._rec(bad)
+            label, g3 = self._eval(rec)
+            self.assertEqual("PARSE_FAIL", label)
+            self.assertFalse(g3)
+            checks = gate_checks(classify(rec, self.INDEX), rec)
+            self.assertEqual("repair", gate_decision(checks, 0, gate_enabled=True))
+
+    def test_oracle_decomposition_is_exhaustive(self):
+        records = [self._cite("01/2016/QH14", "3"),          # WDA
+                   self._cite("01/2016/QH14", "9"),          # OTHER_WD
+                   self._cite("77/2077/QH77", "1"),          # FAB, van ban khac
+                   self._cite("01/2016/QH14", "77")]         # AMBIGUOUS, van ban khac
+        for i, r in enumerate(records):
+            r["qid"] = "q%d" % i
+        report = score(records, self.INDEX)
+        dec = report["oracle_decomposition"]
+        self.assertEqual(4, dec["g3_violations"])
+        self.assertEqual(sum(dec["by_label"].values()), dec["g3_violations"],
+                         "phan ra phai VET HET, khong duoc bo sot phan du")
+        self.assertEqual({"WDA", "OTHER_WD", "FAB", "AMBIGUOUS_KEY"}, set(dec["by_label"]))
 
 
 if __name__ == "__main__":

@@ -127,6 +127,24 @@ def classify(record: dict, corpus_index: dict) -> dict:
     return {"label": label, "evidence": evidence, "passage": passage}
 
 
+def structural_g3_violation(labelled: dict, record: dict) -> bool:
+    """BIEN NGHIEN CUU `g3_violation`, theo dung dinh nghia cau truc.
+
+    Amendment 02 muc 1: `G3 = cited_doc != doc_in_question`. Phep so do doi PHAI CO
+    mot `cited_doc` doc duoc; khong co trich dan thi khong co gi de so.
+
+    Vi sao KHONG dung `not checks["G3_entity_match"]`: `gate_checks` tra
+    `G3_entity_match = False` khi khong co bang chung, vi luc CHAY no phai fail-closed
+    (khong dan gi -> chan). Dung co dau ra van hanh do lam bien nghien cuu thi
+    `NO_CITATION` va `PARSE_FAIL` bi dem thanh "dan sai van ban" -- model khong dan
+    NHAM van ban, no khong dan gi ca. Sai nay thoi phong mau so cua H4'.
+
+    Fail-closed cua CONG khong doi. Chi bien do luong doi.
+    """
+    evidence = labelled["evidence"]
+    return evidence is not None and evidence["doc_num"] != record["gold_doc"]
+
+
 # ------------------------------------------------------------------- cong kiem tra
 def gate_checks(labelled: dict, record: dict) -> dict:
     """Bon phep kiem an toan, doc lap voi nhan loi.
@@ -373,7 +391,8 @@ def build_units(records: list[dict], corpus_index: dict) -> list[dict]:
             "repair_attempt": record.get("repair_attempt", 0),
             "label": labelled["label"],
             "checks": checks,
-            "g3_violation": not checks["G3_entity_match"],
+            # Bien NGHIEN CUU, khong phai dau ra cua cong: xem `structural_g3_violation`.
+            "g3_violation": structural_g3_violation(labelled, record),
             "decision": gate_decision(checks, record.get("repair_attempt", 0),
                                       record.get("gate_enabled", False)),
         })
@@ -429,10 +448,17 @@ def score(records: list[dict], corpus_index: dict) -> dict:
             left, right, is_wda)
 
     g3_units = [u for u in main if u["g3_violation"]]
+    # Phan ra phai VET HET: `g3_violation` la phep so `cited_doc != gold_doc`, nen no
+    # con om ca `FAB`/`AMBIGUOUS_KEY` khi van ban duoc dan khac van ban vang. Chi liet
+    # ke WDA + OTHER_WD se lam phan du bien mat lang le.
+    by_label = dict(collections.Counter(u["label"] for u in g3_units))
+    assert sum(by_label.values()) == len(g3_units), "phan ra khong vet het g3_violation"
     report["oracle_decomposition"] = {
         "g3_violations": len(g3_units),
         "of_which_wda": sum(1 for u in g3_units if u["label"] == "WDA"),
         "of_which_other_wrong_doc": sum(1 for u in g3_units if u["label"] == "OTHER_WD"),
+        "by_label": by_label,
+        "definition": "cited_doc doc duoc VA khac gold_doc (Amendment 02 muc 1)",
     }
 
     requested = [t for t in trajectories if t["repair_requested"]]
