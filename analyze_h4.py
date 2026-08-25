@@ -197,9 +197,25 @@ def analyse(arm_a: list[dict], judges: dict, corpus_index: dict) -> dict:
         per_run = {}
         for rid in run_ids:
             verdicts = judge_verdicts(rows, rid)
+            # Nguong duoc dang ky RIENG TUNG TANG, nen dai luong dem so voi no cung
+            # phai la cua RIENG TANG DO. Mot miss-rate tong the dem so voi ba nguong
+            # khac nhau khong phai la so sanh theo tang.
+            by_stratum = {}
+            for stratum in sorted({u["stratum"] for u in primary.values()}):
+                subset = {k: u for k, u in primary.items() if u["stratum"] == stratum}
+                by_stratum[stratum] = {
+                    "n_units": len(subset),
+                    "on_g3_violation": recall_block(subset, verdicts, "g3_violation"),
+                    "on_wda_slice": recall_block(subset, verdicts, "wda"),
+                }
             per_run[rid] = {
-                "on_g3_violation": recall_block(primary, verdicts, "g3_violation"),
-                "on_wda_slice": recall_block(primary, verdicts, "wda"),
+                "by_stratum": by_stratum,
+                "overall_raw": {
+                    "on_g3_violation": recall_block(primary, verdicts, "g3_violation"),
+                    "on_wda_slice": recall_block(primary, verdicts, "wda"),
+                    "note": ("so THO, khong dem so voi nguong nao: protocol khong dang ky "
+                             "cach gop ba nhieu theo tang thanh mot nguong tong"),
+                },
                 "false_positive_diagnostic": false_positive_block(
                     primary, verdicts, "g3_violation"),
             }
@@ -239,15 +255,14 @@ def analyse(arm_a: list[dict], judges: dict, corpus_index: dict) -> dict:
     }
     for judge_type, block in report["judges"].items():
         for rid, run in block["per_judge_run"].items():
-            g3 = run["on_g3_violation"]
-            if not g3["estimable"]:
-                run["claimable_by_stratum"] = None
-                continue
-            # So ty le bo sot TONG THE voi nguong CUA TUNG TANG, va noi ro day la so
-            # sanh tho: protocol khong dang ky cach gop ba nguong lai.
-            run["claimable_by_stratum"] = {
-                k: (g3["miss_rate"] >= t) if t is not None else None
-                for k, t in per_stratum_threshold.items()}
+            for stratum, cell in run["by_stratum"].items():
+                g3 = cell["on_g3_violation"]
+                threshold = per_stratum_threshold.get(stratum)
+                cell["threshold_2x_noise"] = threshold
+                if not g3["estimable"] or threshold is None:
+                    cell["claimable"] = None      # khong uoc luong duoc / chua co nhieu
+                else:
+                    cell["claimable"] = g3["miss_rate"] >= threshold
             run["claimable_overall"] = None      # khong co luat gop da dang ky
 
     return report

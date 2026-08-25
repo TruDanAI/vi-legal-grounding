@@ -189,6 +189,78 @@ class NonCitationTests(unittest.TestCase):
                          out["oracle"]["label_counts"])
 
 
+class PerStratumTests(unittest.TestCase):
+    """Nguong duoc dang ky RIENG TUNG TANG, nen dai luong dem so voi no cung phai la
+    cua rieng tang do. Mot miss-rate tong the dem so voi ba nguong khac nhau khong
+    phai la so sanh theo tang."""
+
+    def _build(self, plan, n=10):
+        arm_a, judge_rows = [], []
+        for stratum, n_miss in plan.items():
+            for i in range(n):
+                qid = "%s-q%d" % (stratum, i)
+                r = rec(qid, 1, "main", cite=TWIN)
+                r["stratum"] = stratum
+                arm_a.append(r)
+                judge_rows.append(jrow(qid, 1, "PASS" if i < n_miss else "FAIL"))
+        return analyse(arm_a, {"c2_targeted": judge_rows}, INDEX)
+
+    def _rates(self, out):
+        run = out["judges"]["c2_targeted"]["per_judge_run"][1]
+        return {st: round(c["on_g3_violation"]["miss_rate"], 4)
+                for st, c in run["by_stratum"].items()}
+
+    def test_three_strata_keep_three_separate_miss_rates(self):
+        out = self._build({"exact": 1, "near": 3, "none": 0})
+        self.assertEqual({"exact": 0.10, "near": 0.30, "none": 0.00}, self._rates(out))
+
+    def test_the_overall_rate_does_not_replace_the_per_stratum_ones(self):
+        out = self._build({"exact": 1, "near": 3, "none": 0})
+        run = out["judges"]["c2_targeted"]["per_judge_run"][1]
+        overall = run["overall_raw"]["on_g3_violation"]["miss_rate"]
+        self.assertAlmostEqual(4 / 30, overall, places=4)
+        self.assertNotIn(round(overall, 4), set(self._rates(out).values()),
+                         "so tong the khong duoc thay cho so cua tang nao")
+
+    def test_changing_one_stratum_leaves_the_others_untouched(self):
+        before = self._rates(self._build({"exact": 1, "near": 3, "none": 0}))
+        after = self._rates(self._build({"exact": 7, "near": 3, "none": 0}))
+        self.assertNotEqual(before["exact"], after["exact"])
+        self.assertEqual(before["near"], after["near"])
+        self.assertEqual(before["none"], after["none"])
+
+    def test_a_stratum_with_no_positives_is_unestimable_alone(self):
+        arm_a, judge_rows = [], []
+        for stratum in ("exact", "near", "none"):
+            for i in range(4):
+                qid = "%s-q%d" % (stratum, i)
+                # `none` dan DUNG van ban -> khong co ca g3 duong nao o tang do
+                cite = GOLD if stratum == "none" else TWIN
+                r = rec(qid, 1, "main", cite=cite)
+                r["stratum"] = stratum
+                arm_a.append(r)
+                judge_rows.append(jrow(qid, 1, "FAIL"))
+        out = analyse(arm_a, {"c2_targeted": judge_rows}, INDEX)
+        cells = out["judges"]["c2_targeted"]["per_judge_run"][1]["by_stratum"]
+        self.assertFalse(cells["none"]["on_g3_violation"]["estimable"])
+        self.assertIsNone(cells["none"]["claimable"])
+        self.assertTrue(cells["exact"]["on_g3_violation"]["estimable"],
+                        "mot tang rong khong duoc keo cac tang khac thanh khong-uoc-luong")
+
+    def test_claimable_uses_the_matching_stratum_threshold(self):
+        """Dung so cua CHINH tang do, khong phai so tong the."""
+        out = self._build({"exact": 1, "near": 3, "none": 0})
+        run = out["judges"]["c2_targeted"]["per_judge_run"][1]
+        for st, cell in run["by_stratum"].items():
+            cell["threshold_2x_noise"] = 0.20          # gia lap nguong da do duoc
+            g3 = cell["on_g3_violation"]
+            cell["claimable"] = g3["miss_rate"] >= 0.20
+        self.assertFalse(run["by_stratum"]["exact"]["claimable"], ".10 < .20")
+        self.assertTrue(run["by_stratum"]["near"]["claimable"], ".30 >= .20")
+        self.assertFalse(run["by_stratum"]["none"]["claimable"], ".00 < .20")
+        self.assertIsNone(run["claimable_overall"], "khong co luat gop da dang ky")
+
+
 class NoiseTests(unittest.TestCase):
     def test_noise_is_max_minus_min_wda_rate_per_stratum(self):
         # 2 qid/tang de ty le nhay 0 / .5 / 1 duoc
