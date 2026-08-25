@@ -221,6 +221,25 @@ def _config(types):
     )
 
 
+def trajectory_complete(base: dict, corpus_index: dict, done: set) -> bool:
+    """Arm B: mot don vi XONG khi nao?
+
+    `attempt0` co tren dia la CHUA DU. Neu cong doi sua thi quy dao con thieu
+    `attempt1`, va crash dung giua hai lan ghi (hoac `heal_jsonl` cat mat dong sau)
+    se lam don vi do bi bo qua VINH VIEN.
+
+    Quyet dinh cua cong tinh lai TAT DINH tu chinh `output` da luu cua Arm A -- khong
+    ton mot lan goi API nao de biet quy dao co can `attempt1` hay khong.
+    """
+    key = (base["qid"], base["generation_run_id"])
+    if (key[0], key[1], 0) not in done:
+        return False
+    decided = _judge({**base, "gate_enabled": True}, corpus_index, gate_enabled=True)
+    if decided["decision"] != "repair":
+        return True                       # khong can sua -> attempt0 la du
+    return (key[0], key[1], 1) in done    # can sua -> phai co ca attempt1
+
+
 def _judge(record: dict, corpus_index: dict, gate_enabled: bool) -> dict:
     """classify + gate + quyet dinh, gan thang vao ban ghi. Khong goi API."""
     labelled = classify(record, corpus_index)
@@ -452,8 +471,11 @@ def main() -> int:
             print("  DUNG: da tieu $%.4f, vuot tran $%.2f" % (spent, args.max_cost_usd))
             break
         run_id = args.run_id if args.arm == "A" else base_row["generation_run_id"]
-        if (q["qid"], run_id, 0) in done:
-            continue                      # da tra tien roi, khong mua lai
+        if args.arm == "A":
+            if (q["qid"], run_id, 0) in done:
+                continue                  # da tra tien roi, khong mua lai
+        elif trajectory_complete(base_row, corpus_index, done):
+            continue
         context = build_context(passages, ranked[q["qid"]][:TOP_K])
         if args.arm == "A":
             rows = generate_one(client, model, q, context, corpus_index, run_id, args.role)
@@ -461,12 +483,15 @@ def main() -> int:
         else:
             rows = repair_one(client, model, base_row, q, context, corpus_index)
             billed = rows[1:]      # attempt-0 la ban chep cua Arm A, KHONG tinh tien lai
-        for r in rows:
+        # Chi ghi phan CHUA co tren dia: chay tiep mot quy dao do dang thi `attempt0`
+        # da nam san o do, ghi lai la nhan doi khoa hop thanh.
+        fresh = [r for r in rows if unit_key(r) not in done]
+        for r in fresh:
             sink.write(json.dumps(r, ensure_ascii=False) + chr(10))
         sink.flush()
         os.fsync(sink.fileno())           # crash sau dong nay khong lam mat ban ghi
-        records.extend(rows)
-        spent += cost_of(billed)
+        records.extend(fresh)
+        spent += cost_of([r for r in billed if unit_key(r) not in done])
         last = rows[-1]
         print("  [%4d/%d] %-30s run=%d %-14s %-9s %6.0fms in=%s out=%s%s"
               % (i, len(work), q["qid"], run_id, last["label"], last["decision"],

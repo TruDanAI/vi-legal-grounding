@@ -13,6 +13,7 @@ from generate import (
     GATE_REASON,
     completed_units,
     heal_jsonl,
+    trajectory_complete,
     unit_key,
     MAX_REPAIR,
     PRICING,
@@ -300,6 +301,63 @@ class ArmBIdentityTests(unittest.TestCase):
         rows = self.BASE + [{"qid": "q1", "generation_run_id": 2, "repair_attempt": 1,
                              "output": "B-sua"}]
         self.assertEqual(4, len({unit_key(r) for r in rows}))
+
+
+class ArmBTrajectoryResumeTests(unittest.TestCase):
+    """`attempt0` co tren dia la CHUA DU de goi mot quy dao Arm B la xong: neu cong
+    doi sua thi thieu `attempt1` se lam don vi do bi bo qua VINH VIEN."""
+
+    # Kho gia: DUNG mot passage, trich dan khop nguyen van -> qua het ba cong.
+    PASSAGE = {"doc_num": "91/2015/QH13", "article": "3", "heading": "giải thích từ ngữ",
+               "text": "Điều 3. Giải thích từ ngữ. Nhà ở là công trình xây dựng để ở.",
+               "status_code": "CHL"}
+    INDEX = {("91/2015/QH13", "3"): [PASSAGE]}
+
+    def _base(self, qid, run, quote, doc="91/2015/QH13"):
+        return {"qid": qid, "generation_run_id": run, "repair_attempt": 0,
+                "gold_doc": "91/2015/QH13", "gold_article": "3",
+                "heading": "giải thích từ ngữ", "stratum": "none",
+                "output": json.dumps({"answer": "x", "related_evidence": [],
+                                      "primary_evidence": {"doc_num": doc, "article": "3",
+                                                           "quote": quote}}),
+                "error": None}
+
+    def test_deliver_trajectory_is_complete_with_attempt0_alone(self):
+        clean = self._base("q2", 1, "Nhà ở là công trình xây dựng để ở.")
+        self.assertTrue(trajectory_complete(clean, self.INDEX, {("q2", 1, 0)}),
+                        "khong can sua -> attempt0 la du, phai skip")
+
+    def test_repair_trajectory_is_incomplete_without_attempt1(self):
+        # quote khong co trong than Dieu -> G2 hong -> cong doi sua
+        dirty = self._base("q1", 1, "day la mot doan hoan toan khong co trong van ban")
+        self.assertFalse(trajectory_complete(dirty, self.INDEX, {("q1", 1, 0)}),
+                         "can sua nhung thieu attempt1 -> KHONG duoc coi la xong")
+
+    def test_repair_trajectory_is_complete_once_attempt1_lands(self):
+        dirty = self._base("q1", 1, "day la mot doan hoan toan khong co trong van ban")
+        self.assertTrue(trajectory_complete(dirty, self.INDEX,
+                                            {("q1", 1, 0), ("q1", 1, 1)}))
+
+    def test_nothing_on_disk_is_never_complete(self):
+        clean = self._base("q2", 1, "Nhà ở là công trình xây dựng để ở.")
+        self.assertFalse(trajectory_complete(clean, self.INDEX, set()))
+
+    def test_completion_is_tracked_per_generation_run(self):
+        """run 1 xong khong noi gi ve run 2 cua cung qid."""
+        clean1 = self._base("q1", 1, "Nhà ở là công trình xây dựng để ở.")
+        clean2 = self._base("q1", 2, "Nhà ở là công trình xây dựng để ở.")
+        done = {("q1", 1, 0)}
+        self.assertTrue(trajectory_complete(clean1, self.INDEX, done))
+        self.assertFalse(trajectory_complete(clean2, self.INDEX, done))
+
+    def test_resume_writes_only_the_missing_attempt(self):
+        """Chay tiep mot quy dao do dang khong duoc ghi lai attempt0."""
+        rows = [{"qid": "q1", "generation_run_id": 1, "repair_attempt": 0},
+                {"qid": "q1", "generation_run_id": 1, "repair_attempt": 1}]
+        done = {("q1", 1, 0)}
+        fresh = [r for r in rows if unit_key(r) not in done]
+        self.assertEqual(1, len(fresh))
+        self.assertEqual(1, fresh[0]["repair_attempt"], "chi ghi attempt1 con thieu")
 
 
 if __name__ == "__main__":
