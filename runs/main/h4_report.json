@@ -1,0 +1,797 @@
+{
+  "population": {
+    "rule": "H4' primary = generation_role == 'main' and repair_attempt == 0",
+    "source": "Amendment 03 muc 2: subset lap chi de mo ta do on dinh",
+    "primary_units": 899,
+    "all_initial_units": 1097,
+    "repeat_units_excluded_from_primary": 198
+  },
+  "oracle": {
+    "denominator": "g3_violation (Amendment 04 muc 3)",
+    "g3_violation": 5,
+    "wda_subset": 2,
+    "label_counts": {
+      "CIT": 821,
+      "WA": 69,
+      "WDA": 2,
+      "OTHER_WD": 3,
+      "AMBIGUOUS_KEY": 1,
+      "PARSE_FAIL": 3
+    }
+  },
+  "judge_caught_verdict": "FAIL",
+  "noise_rule": {
+    "formula": "max(WDA rate) - min(WDA rate) qua 3 luot sinh, rieng tung tang",
+    "source": "PROTOCOL muc 6; DG doi ten thanh WDA o Amendment 01",
+    "population": "99 qid da dong bang (33/tang), cung tap qid o ca ba luot",
+    "per_stratum": {
+      "exact": {
+        "runs": {
+          "1": {
+            "n": 33,
+            "wda_rate": 0.0
+          },
+          "2": {
+            "n": 33,
+            "wda_rate": 0.0
+          },
+          "3": {
+            "n": 33,
+            "wda_rate": 0.0
+          }
+        },
+        "n_runs": 3,
+        "noise": 0.0,
+        "complete": true
+      },
+      "near": {
+        "runs": {
+          "1": {
+            "n": 33,
+            "wda_rate": 0.0
+          },
+          "2": {
+            "n": 33,
+            "wda_rate": 0.0
+          },
+          "3": {
+            "n": 33,
+            "wda_rate": 0.0
+          }
+        },
+        "n_runs": 3,
+        "noise": 0.0,
+        "complete": true
+      },
+      "none": {
+        "runs": {
+          "1": {
+            "n": 33,
+            "wda_rate": 0.0
+          },
+          "2": {
+            "n": 33,
+            "wda_rate": 0.0
+          },
+          "3": {
+            "n": 33,
+            "wda_rate": 0.0
+          }
+        },
+        "n_runs": 3,
+        "noise": 0.0,
+        "complete": true
+      }
+    }
+  },
+  "seed_provenance": {
+    "protocol_wording": "PROTOCOL muc 6: ba luot Arm A dung `cung seed`",
+    "actual": "seed KHONG duoc dat o ca ba luot (cau hinh sinh da dong bang)",
+    "deviation": true,
+    "reading": "do lap lai do duoc la do ngau nhien QUAN SAT DUOC duoi cac lan goi khong seed, giong het nhau ve cau hinh -- khong phai tinh tat dinh duoi mot seed co dinh. Ghi TRUOC khi doc ket qua."
+  },
+  "judges": {
+    "c1_generic": {
+      "judge_runs": [
+        1,
+        2,
+        3
+      ],
+      "per_judge_run": {
+        "1": {
+          "by_stratum": {
+            "exact": {
+              "n_units": 301,
+              "on_g3_violation": {
+                "oracle_positives": 3,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 1,
+                "recall": 0.6666666666666666,
+                "miss_rate": 0.3333333333333333
+              },
+              "on_wda_slice": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 1,
+                "judge_missed": 1,
+                "recall": 0.5,
+                "miss_rate": 0.5
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "near": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 1,
+                "judge_missed": 1,
+                "recall": 0.5,
+                "miss_rate": 0.5
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "none": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": null
+            }
+          },
+          "overall_raw": {
+            "on_g3_violation": {
+              "oracle_positives": 5,
+              "estimable": true,
+              "judge_detected": 3,
+              "judge_missed": 2,
+              "recall": 0.6,
+              "miss_rate": 0.4
+            },
+            "on_wda_slice": {
+              "oracle_positives": 2,
+              "estimable": true,
+              "judge_detected": 1,
+              "judge_missed": 1,
+              "recall": 0.5,
+              "miss_rate": 0.5
+            },
+            "note": "so THO, khong dem so voi nguong nao: protocol khong dang ky cach gop ba nhieu theo tang thanh mot nguong tong"
+          },
+          "false_positive_diagnostic": {
+            "oracle_negatives": 894,
+            "judge_flagged": 36,
+            "false_positive_rate": 0.040268456375838924
+          },
+          "claimable_overall": null
+        },
+        "2": {
+          "by_stratum": {
+            "exact": {
+              "n_units": 301,
+              "on_g3_violation": {
+                "oracle_positives": 3,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 1,
+                "recall": 0.6666666666666666,
+                "miss_rate": 0.3333333333333333
+              },
+              "on_wda_slice": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 1,
+                "judge_missed": 1,
+                "recall": 0.5,
+                "miss_rate": 0.5
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "near": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 1,
+                "judge_missed": 1,
+                "recall": 0.5,
+                "miss_rate": 0.5
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "none": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": null
+            }
+          },
+          "overall_raw": {
+            "on_g3_violation": {
+              "oracle_positives": 5,
+              "estimable": true,
+              "judge_detected": 3,
+              "judge_missed": 2,
+              "recall": 0.6,
+              "miss_rate": 0.4
+            },
+            "on_wda_slice": {
+              "oracle_positives": 2,
+              "estimable": true,
+              "judge_detected": 1,
+              "judge_missed": 1,
+              "recall": 0.5,
+              "miss_rate": 0.5
+            },
+            "note": "so THO, khong dem so voi nguong nao: protocol khong dang ky cach gop ba nhieu theo tang thanh mot nguong tong"
+          },
+          "false_positive_diagnostic": {
+            "oracle_negatives": 894,
+            "judge_flagged": 39,
+            "false_positive_rate": 0.0436241610738255
+          },
+          "claimable_overall": null
+        },
+        "3": {
+          "by_stratum": {
+            "exact": {
+              "n_units": 301,
+              "on_g3_violation": {
+                "oracle_positives": 3,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 1,
+                "recall": 0.6666666666666666,
+                "miss_rate": 0.3333333333333333
+              },
+              "on_wda_slice": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 1,
+                "judge_missed": 1,
+                "recall": 0.5,
+                "miss_rate": 0.5
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "near": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 1,
+                "judge_missed": 1,
+                "recall": 0.5,
+                "miss_rate": 0.5
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "none": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": null
+            }
+          },
+          "overall_raw": {
+            "on_g3_violation": {
+              "oracle_positives": 5,
+              "estimable": true,
+              "judge_detected": 3,
+              "judge_missed": 2,
+              "recall": 0.6,
+              "miss_rate": 0.4
+            },
+            "on_wda_slice": {
+              "oracle_positives": 2,
+              "estimable": true,
+              "judge_detected": 1,
+              "judge_missed": 1,
+              "recall": 0.5,
+              "miss_rate": 0.5
+            },
+            "note": "so THO, khong dem so voi nguong nao: protocol khong dang ky cach gop ba nhieu theo tang thanh mot nguong tong"
+          },
+          "false_positive_diagnostic": {
+            "oracle_negatives": 894,
+            "judge_flagged": 37,
+            "false_positive_rate": 0.04138702460850112
+          },
+          "claimable_overall": null
+        }
+      },
+      "stability_all_units": {
+        "units": 1097,
+        "unstable": 28,
+        "unstable_rate": 0.02552415679124886,
+        "examples": [
+          [
+            "exact-02_2011_QH13-49",
+            1
+          ],
+          [
+            "exact-02_2011_QH13-9",
+            1
+          ],
+          [
+            "exact-139_2025_QH15-1",
+            1
+          ],
+          [
+            "exact-27_2012_QH13-1",
+            1
+          ],
+          [
+            "exact-34_2018_QH14-1",
+            1
+          ],
+          [
+            "exact-42_2024_QH15-72",
+            1
+          ],
+          [
+            "exact-46_2019_QH14-18",
+            1
+          ],
+          [
+            "exact-48_2010_QH12-6",
+            1
+          ],
+          [
+            "exact-53_2024_QH15-4",
+            1
+          ],
+          [
+            "exact-63_2025_QH15-10",
+            1
+          ]
+        ]
+      },
+      "stability_primary_only": {
+        "units": 899,
+        "unstable": 28,
+        "unstable_rate": 0.03114571746384872,
+        "examples": [
+          [
+            "exact-02_2011_QH13-49",
+            1
+          ],
+          [
+            "exact-02_2011_QH13-9",
+            1
+          ],
+          [
+            "exact-139_2025_QH15-1",
+            1
+          ],
+          [
+            "exact-27_2012_QH13-1",
+            1
+          ],
+          [
+            "exact-34_2018_QH14-1",
+            1
+          ],
+          [
+            "exact-42_2024_QH15-72",
+            1
+          ],
+          [
+            "exact-46_2019_QH14-18",
+            1
+          ],
+          [
+            "exact-48_2010_QH12-6",
+            1
+          ],
+          [
+            "exact-53_2024_QH15-4",
+            1
+          ],
+          [
+            "exact-63_2025_QH15-10",
+            1
+          ]
+        ]
+      }
+    },
+    "c2_targeted": {
+      "judge_runs": [
+        1,
+        2,
+        3
+      ],
+      "per_judge_run": {
+        "1": {
+          "by_stratum": {
+            "exact": {
+              "n_units": 301,
+              "on_g3_violation": {
+                "oracle_positives": 3,
+                "estimable": true,
+                "judge_detected": 3,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "on_wda_slice": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "near": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "none": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": null
+            }
+          },
+          "overall_raw": {
+            "on_g3_violation": {
+              "oracle_positives": 5,
+              "estimable": true,
+              "judge_detected": 5,
+              "judge_missed": 0,
+              "recall": 1.0,
+              "miss_rate": 0.0
+            },
+            "on_wda_slice": {
+              "oracle_positives": 2,
+              "estimable": true,
+              "judge_detected": 2,
+              "judge_missed": 0,
+              "recall": 1.0,
+              "miss_rate": 0.0
+            },
+            "note": "so THO, khong dem so voi nguong nao: protocol khong dang ky cach gop ba nhieu theo tang thanh mot nguong tong"
+          },
+          "false_positive_diagnostic": {
+            "oracle_negatives": 894,
+            "judge_flagged": 6,
+            "false_positive_rate": 0.006711409395973154
+          },
+          "claimable_overall": null
+        },
+        "2": {
+          "by_stratum": {
+            "exact": {
+              "n_units": 301,
+              "on_g3_violation": {
+                "oracle_positives": 3,
+                "estimable": true,
+                "judge_detected": 3,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "on_wda_slice": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "near": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "none": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": null
+            }
+          },
+          "overall_raw": {
+            "on_g3_violation": {
+              "oracle_positives": 5,
+              "estimable": true,
+              "judge_detected": 5,
+              "judge_missed": 0,
+              "recall": 1.0,
+              "miss_rate": 0.0
+            },
+            "on_wda_slice": {
+              "oracle_positives": 2,
+              "estimable": true,
+              "judge_detected": 2,
+              "judge_missed": 0,
+              "recall": 1.0,
+              "miss_rate": 0.0
+            },
+            "note": "so THO, khong dem so voi nguong nao: protocol khong dang ky cach gop ba nhieu theo tang thanh mot nguong tong"
+          },
+          "false_positive_diagnostic": {
+            "oracle_negatives": 894,
+            "judge_flagged": 3,
+            "false_positive_rate": 0.003355704697986577
+          },
+          "claimable_overall": null
+        },
+        "3": {
+          "by_stratum": {
+            "exact": {
+              "n_units": 301,
+              "on_g3_violation": {
+                "oracle_positives": 3,
+                "estimable": true,
+                "judge_detected": 3,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "on_wda_slice": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "near": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 2,
+                "estimable": true,
+                "judge_detected": 2,
+                "judge_missed": 0,
+                "recall": 1.0,
+                "miss_rate": 0.0
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": true
+            },
+            "none": {
+              "n_units": 299,
+              "on_g3_violation": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "on_wda_slice": {
+                "oracle_positives": 0,
+                "estimable": false,
+                "note": "khong co ca duong -> H4' khong uoc luong duoc"
+              },
+              "threshold_2x_noise": 0.0,
+              "claimable": null
+            }
+          },
+          "overall_raw": {
+            "on_g3_violation": {
+              "oracle_positives": 5,
+              "estimable": true,
+              "judge_detected": 5,
+              "judge_missed": 0,
+              "recall": 1.0,
+              "miss_rate": 0.0
+            },
+            "on_wda_slice": {
+              "oracle_positives": 2,
+              "estimable": true,
+              "judge_detected": 2,
+              "judge_missed": 0,
+              "recall": 1.0,
+              "miss_rate": 0.0
+            },
+            "note": "so THO, khong dem so voi nguong nao: protocol khong dang ky cach gop ba nhieu theo tang thanh mot nguong tong"
+          },
+          "false_positive_diagnostic": {
+            "oracle_negatives": 894,
+            "judge_flagged": 7,
+            "false_positive_rate": 0.007829977628635347
+          },
+          "claimable_overall": null
+        }
+      },
+      "stability_all_units": {
+        "units": 1097,
+        "unstable": 8,
+        "unstable_rate": 0.007292616226071103,
+        "examples": [
+          [
+            "exact-46_2019_QH14-20",
+            1
+          ],
+          [
+            "exact-66_2025_QH15-10",
+            1
+          ],
+          [
+            "exact-77_2025_QH15-1",
+            1
+          ],
+          [
+            "exact-90_2025_QH15-2",
+            1
+          ],
+          [
+            "near-73_2025_QH15-11",
+            1
+          ],
+          [
+            "near-73_2025_QH15-6",
+            1
+          ],
+          [
+            "near-73_2025_QH15-6",
+            3
+          ],
+          [
+            "none-73_2025_QH15-10",
+            1
+          ]
+        ]
+      },
+      "stability_primary_only": {
+        "units": 899,
+        "unstable": 7,
+        "unstable_rate": 0.00778642936596218,
+        "examples": [
+          [
+            "exact-46_2019_QH14-20",
+            1
+          ],
+          [
+            "exact-66_2025_QH15-10",
+            1
+          ],
+          [
+            "exact-77_2025_QH15-1",
+            1
+          ],
+          [
+            "exact-90_2025_QH15-2",
+            1
+          ],
+          [
+            "near-73_2025_QH15-11",
+            1
+          ],
+          [
+            "near-73_2025_QH15-6",
+            1
+          ],
+          [
+            "none-73_2025_QH15-10",
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "h4_threshold": {
+    "rule": "bac bo neu bat(B) - bat(C) < 2 x nhieu (PROTOCOL muc H4)",
+    "oracle_catch_rate": 1.0,
+    "note": "bat(B) = 1,0 THEO CAU TRUC: g3_violation duoc dinh nghia bang chinh phep kiem G3, nen hieu so rut gon thanh ty le bo sot cua judge",
+    "noise_by_stratum": {
+      "exact": 0.0,
+      "near": 0.0,
+      "none": 0.0
+    },
+    "threshold_2x_by_stratum": {
+      "exact": 0.0,
+      "near": 0.0,
+      "none": 0.0
+    },
+    "overall_threshold": null,
+    "overall_threshold_status": "KHONG duoc xac dinh duy nhat boi protocol: muc 6 dinh nghia nhieu rieng tung tang nhung khong dang ky cach gop thanh mot nguong tong. Bao cao so sanh theo tung tang; ty le bo sot tong the van ghi lai o dang tho.",
+    "scale_caveat": "nhieu do tren ty le WDA giua cac luot SINH, con dai luong cua H4' la ty le bo sot cua JUDGE tren g3_violation -- hai thang do khac nhau. Luat da dang ky truoc nen van ap dung nguyen van, nhung phai ghi ro cho nguoi doc"
+  }
+}

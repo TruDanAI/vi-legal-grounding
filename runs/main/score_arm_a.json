@@ -1,0 +1,116 @@
+{
+  "protocol": {
+    "primary_contrast": "WDA(exact) - WDA(none)",
+    "bootstrap": "three-level: gold_doc -> qid -> run",
+    "resamples": 1000,
+    "rng_seed": 20260823,
+    "g2_normalisation": "NFC -> casefold -> collapse whitespace -> substring",
+    "min_quote_chars": 20
+  },
+  "counts": {
+    "records": 1097,
+    "main_initial_units": 899,
+    "trajectories": 1097
+  },
+  "label_counts": {
+    "CIT": 821,
+    "WA": 69,
+    "WDA": 2,
+    "OTHER_WD": 3,
+    "AMBIGUOUS_KEY": 1,
+    "PARSE_FAIL": 3
+  },
+  "gate_failures": {
+    "G1_exists": 4,
+    "G2_quote_match": 225,
+    "G3_entity_match": 8
+  },
+  "g2_reasons": {
+    "quote_not_in_passage": 221,
+    "no_passage": 1,
+    "no_evidence": 3
+  },
+  "g4_warnings": 2,
+  "per_stratum": {
+    "exact": {
+      "n": 301,
+      "clusters": 125,
+      "wda": {
+        "point": 0.006644518272425249,
+        "ci_low": 0.0,
+        "ci_high": 0.020134228187919462
+      },
+      "g3_violation": {
+        "point": 0.009966777408637873,
+        "ci_low": 0.0,
+        "ci_high": 0.025974025974025976
+      },
+      "icc_wda_descriptive_only": 0.0
+    },
+    "near": {
+      "n": 299,
+      "clusters": 117,
+      "wda": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      "g3_violation": {
+        "point": 0.006688963210702341,
+        "ci_low": 0.0,
+        "ci_high": 0.019543973941368076
+      },
+      "icc_wda_descriptive_only": 0.0
+    },
+    "none": {
+      "n": 299,
+      "clusters": 109,
+      "wda": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      "g3_violation": {
+        "point": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      "icc_wda_descriptive_only": 0.0
+    }
+  },
+  "H1_primary": {
+    "estimator": "primary_all_units",
+    "point": 0.006644518272425249,
+    "ci_low": 0.0,
+    "ci_high": 0.02027027027027027,
+    "claimable": false,
+    "shared_documents": 100
+  },
+  "H1_sensitivity_within_document": {
+    "estimator": "sensitivity_shared_documents",
+    "available": true,
+    "shared_documents": 100,
+    "point": 0.008333333333333333,
+    "ci_low": 0.0,
+    "ci_high": 0.02,
+    "claimable": false
+  },
+  "oracle_decomposition": {
+    "g3_violations": 5,
+    "of_which_wda": 2,
+    "of_which_other_wrong_doc": 3,
+    "by_label": {
+      "WDA": 2,
+      "OTHER_WD": 3
+    },
+    "definition": "cited_doc doc duoc VA khac gold_doc (Amendment 02 muc 1)"
+  },
+  "repair": {
+    "requested": 0,
+    "attempted": 0,
+    "success": 0,
+    "failed": 0,
+    "success_rate": 0.0
+  },
+  "unsafe_delivery": 0.0018231540565177757
+}

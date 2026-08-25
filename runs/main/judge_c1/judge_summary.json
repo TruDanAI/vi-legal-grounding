@@ -1,0 +1,164 @@
+{
+  "model": "gemini-2.5-flash-lite",
+  "pricing_usd_per_1m": {
+    "in": 0.1,
+    "out": 0.4
+  },
+  "pricing_source": "Vertex AI pricing, tra ngay 2026-08-24",
+  "calls": {
+    "total": 3291,
+    "successful": 3291,
+    "api_failures": 0,
+    "transport_retries": 0,
+    "questions": 899,
+    "repair_attempts": 0,
+    "structured_output_parse_failures": 0
+  },
+  "tokens": {
+    "input_median": 2306,
+    "input_p90": 3990,
+    "output_median": 69,
+    "output_p90": 95,
+    "thoughts_total": 71,
+    "cached_total": 217352,
+    "input_total": 10295487,
+    "output_total": 237012,
+    "total": 10532570
+  },
+  "latency_ms": {
+    "median": 833.3,
+    "p90": 1049.8
+  },
+  "cost_usd": {
+    "observed_pilot": 1.124354,
+    "billed_calls": 3291,
+    "per_call": 0.000342
+  },
+  "errors": [],
+  "judge_type": "c1_generic",
+  "judge_runs": 3,
+  "split": "main",
+  "verdicts": {
+    "PASS": 3170,
+    "FAIL": 121
+  },
+  "parse_failures": 0,
+  "unstable_qids": {
+    "n": 28,
+    "of": 1097,
+    "units": [
+      [
+        "exact-02_2011_QH13-49",
+        1
+      ],
+      [
+        "exact-02_2011_QH13-9",
+        1
+      ],
+      [
+        "exact-139_2025_QH15-1",
+        1
+      ],
+      [
+        "exact-27_2012_QH13-1",
+        1
+      ],
+      [
+        "exact-34_2018_QH14-1",
+        1
+      ],
+      [
+        "exact-42_2024_QH15-72",
+        1
+      ],
+      [
+        "exact-46_2019_QH14-18",
+        1
+      ],
+      [
+        "exact-48_2010_QH12-6",
+        1
+      ],
+      [
+        "exact-53_2024_QH15-4",
+        1
+      ],
+      [
+        "exact-63_2025_QH15-10",
+        1
+      ],
+      [
+        "exact-69_2025_QH15-48",
+        1
+      ],
+      [
+        "exact-70_2020_QH14-44",
+        1
+      ],
+      [
+        "exact-75_2006_QH11-3",
+        1
+      ],
+      [
+        "exact-79_2025_QH15-1",
+        1
+      ],
+      [
+        "exact-93_2025_QH15-29",
+        1
+      ],
+      [
+        "exact-93_2025_QH15-59",
+        1
+      ],
+      [
+        "near-16_2017_QH14-4",
+        1
+      ],
+      [
+        "near-34_2024_QH15-3",
+        1
+      ],
+      [
+        "near-36_2024_QH15-56",
+        1
+      ],
+      [
+        "near-42_2024_QH15-65",
+        1
+      ],
+      [
+        "near-61_2024_QH15-79",
+        1
+      ],
+      [
+        "near-68_2025_QH15-5",
+        1
+      ],
+      [
+        "near-73_2025_QH15-11",
+        1
+      ],
+      [
+        "none-35_2024_QH15-32",
+        1
+      ],
+      [
+        "none-66_2025_QH15-8",
+        1
+      ],
+      [
+        "none-73_2025_QH15-10",
+        1
+      ],
+      [
+        "none-81_2015_QH13-47",
+        1
+      ],
+      [
+        "none-87_2025_QH15-1",
+        1
+      ]
+    ]
+  }
+}

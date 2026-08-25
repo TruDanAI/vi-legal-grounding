@@ -22,5 +22,6 @@ runs/*
 # Lo thu 20 cau la HIEN VAT tinh tai lap: nho, va bang ngan sach cua Amendment 03
 # duoc cap nhat tu chinh no. Giu lai de sau nay doi chieu duoc.
 !runs/token_pilot/
+!runs/main/
 .env
 docs/gap-mentor.md
