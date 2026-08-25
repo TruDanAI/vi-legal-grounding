@@ -30,6 +30,7 @@ from pathlib import Path
 
 from generate import (
     DATA,
+    heal_jsonl,
     PRICING,
     PRICING_SOURCE,
     TOP_K,
@@ -134,6 +135,26 @@ def judge_one(client, model, judge_type, record, context, run_id):
     }
 
 
+def judge_unit_key(row: dict) -> tuple:
+    """Dinh danh mot lan cham DA TRA TIEN."""
+    return (row["qid"], row["generation_run_id"], row["judge_type"], row["judge_run_id"])
+
+
+def completed_judgements(path: Path) -> set:
+    """Doc lai cac lan cham da ghi, de chay tiep thi BO QUA chung."""
+    if not path.is_file():
+        return set()
+    done = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            done.add(judge_unit_key(json.loads(line)))
+        except (json.JSONDecodeError, KeyError):
+            continue
+    return done
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--records", type=Path, required=True, help="records.jsonl cua Arm A")
@@ -162,25 +183,49 @@ def main() -> int:
     print("judge=%s runs=%d model=%s | cham %d cau tra loi cua Arm A"
           % (args.judge, args.runs, model, len(base)))
 
+    # Ghi NGAY tung dong. 3.291 lan cham khong duoc phu thuoc vao mot tien trinh song
+    # sot tu dau den cuoi: sau khi mot phan quyet da tra tien nam tren dia, crash
+    # khong duoc bat mua lai no.
+    args.out.mkdir(parents=True, exist_ok=True)
+    dest = args.out / "judge_records.jsonl"
+    dropped = heal_jsonl(dest)
+    if dropped:
+        print("  da cat %d byte cua mot dong ghi do dang" % dropped)
+    done = completed_judgements(dest)
+    rows = [json.loads(x) for x in dest.read_text(encoding="utf-8").splitlines() if x]         if dest.is_file() else []
+    if done:
+        print("  chay tiep: %d lan cham da co tren dia -> bo qua" % len(done))
+
     client = genai.Client()
     price = PRICING.get(model, {"in": 0.0, "out": 0.0})
-    rows, spent = [], 0.0
+    cost_of = lambda r: (r["usage"].get("prompt_tokens", 0) * price["in"]      # noqa: E731
+                         + r["usage"].get("output_tokens", 0) * price["out"]) / 1e6
+    spent = sum(cost_of(r) for r in rows if r["error"] is None)
+    if rows:
+        print("  da tieu truoc do: $%.4f (tinh vao tran)" % spent)
+
+    sink = open(dest, "a", encoding="utf-8")
     for run_id in range(1, args.runs + 1):
         for r in base:
             if spent > args.max_cost_usd:
                 print("  DUNG: da tieu $%.4f, vuot tran $%.2f" % (spent, args.max_cost_usd))
                 break
+            if (r["qid"], r["generation_run_id"], args.judge, run_id) in done:
+                continue                  # da tra tien roi, khong mua lai
             row = judge_one(client, model, args.judge, r,
                             build_context(passages, ranked[r["qid"]][:TOP_K]), run_id)
+            sink.write(json.dumps(row, ensure_ascii=False) + chr(10))
+            sink.flush()
+            os.fsync(sink.fileno())
             rows.append(row)
-            spent += (row["usage"].get("prompt_tokens", 0) * price["in"]
-                      + row["usage"].get("output_tokens", 0) * price["out"]) / 1e6
-        done = [x for x in rows if x["judge_run_id"] == run_id]
+            spent += cost_of(row)
+        got = [x for x in rows if x["judge_run_id"] == run_id]
         print("  run %d: %d cham | PASS=%d FAIL=%d parse_fail=%d"
-              % (run_id, len(done),
-                 sum(1 for x in done if x["judge_verdict"] == "PASS"),
-                 sum(1 for x in done if x["judge_verdict"] == "FAIL"),
-                 sum(1 for x in done if not x["judge_parse_ok"])))
+              % (run_id, len(got),
+                 sum(1 for x in got if x["judge_verdict"] == "PASS"),
+                 sum(1 for x in got if x["judge_verdict"] == "FAIL"),
+                 sum(1 for x in got if not x["judge_parse_ok"])))
+    sink.close()
 
     # Do lech giua cac luot: PROTOCOL muc H4 doi con so nay de so voi Arm B tat dinh.
     # Nhom theo (qid, generation_run_id), KHONG phai rieng qid: subset lap co ba luot

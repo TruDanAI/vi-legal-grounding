@@ -6,9 +6,12 @@ Chay:  python -m unittest test_judge -q
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from judge import (
     BUILD_INPUT,
+    completed_judgements,
+    judge_unit_key,
     C1_PROMPT,
     C2_PROMPT,
     JUDGE_SCHEMA,
@@ -82,6 +85,48 @@ class TemperatureTests(unittest.TestCase):
         src = inspect.getsource(judge.judge_one)
         self.assertIn("temperature=1.0", src)
         self.assertNotIn("temperature=0.0", src)
+
+
+class JudgeResumeTests(unittest.TestCase):
+    """3.291 lan cham khong duoc phu thuoc vao mot tien trinh hoan hao: sau khi mot
+    phan quyet DA TRA TIEN nam tren dia, crash khong duoc bat mua lai no."""
+
+    def _row(self, qid, gen_run=1, jtype="c1_generic", jrun=1):
+        return {"qid": qid, "generation_run_id": gen_run, "judge_type": jtype,
+                "judge_run_id": jrun, "judge_verdict": "PASS"}
+
+    def test_identity_separates_generation_run_judge_type_and_judge_run(self):
+        keys = {judge_unit_key(self._row("q1")),
+                judge_unit_key(self._row("q1", gen_run=2)),
+                judge_unit_key(self._row("q1", jtype="c2_targeted")),
+                judge_unit_key(self._row("q1", jrun=3))}
+        self.assertEqual(4, len(keys), "bon truong deu phai tham gia dinh danh")
+
+    def test_completed_judgements_reads_back_what_was_written(self):
+        import json as _json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "judge_records.jsonl"
+            rows = [self._row("q1"), self._row("q1", jrun=2), self._row("q2")]
+            f.write_text("".join(_json.dumps(r) + chr(10) for r in rows), encoding="utf-8")
+            self.assertEqual({judge_unit_key(r) for r in rows}, completed_judgements(f))
+
+    def test_a_torn_line_is_skipped_so_that_judgement_is_remade(self):
+        import json as _json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "judge_records.jsonl"
+            f.write_text(_json.dumps(self._row("q1")) + chr(10), encoding="utf-8")
+            with open(f, "a", encoding="utf-8") as h:
+                h.write('{"qid": "q2", "generation_ru')
+            done = completed_judgements(f)
+            self.assertEqual({("q1", 1, "c1_generic", 1)}, done)
+            self.assertNotIn(("q2", 1, "c1_generic", 1), done)
+
+    def test_missing_file_means_nothing_judged(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(set(), completed_judgements(Path(d) / "nope.jsonl"))
 
 
 if __name__ == "__main__":
