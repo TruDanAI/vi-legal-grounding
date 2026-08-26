@@ -3,7 +3,7 @@
 **Chạy:** 26/08/2026 · **Model:** `gemini-2.5-flash-lite` (Vertex AI)
 **Trạng thái:** Arm A′ đã chạy đúng một lần. H-G2 chạy offline trên bản ghi của P-D1.
 
-Protocol đóng băng ở commit `6b28cb9`, **18:30:30 +0700**. Lượt gọi API đầu tiên của
+Protocol đóng băng ở commit `42ca9ad`, **18:30:30 +0700**. Lượt gọi API đầu tiên của
 Arm A′ chạy sau đó. Git chứng minh được thứ tự. Không ngưỡng nào bị sửa sau khi thấy số.
 
 **P-D1 không bị viết lại.** H1, H3, H4′ của nó giữ nguyên. Bộ so sánh G2 chặt vẫn là chính.

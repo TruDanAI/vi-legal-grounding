@@ -1,7 +1,7 @@
 # P-D1 — Bản sửa đổi 02
 
 **Soạn:** 23/08/2026 · **Chưa trial nào chạy.** · **Commit TRƯỚC trial đầu tiên.**
-**Sửa:** `PROTOCOL-AMENDMENT-01.md` (`76e3581`). Không rewrite lịch sử.
+**Sửa:** `PROTOCOL-AMENDMENT-01.md` (`0045fa8`). Không rewrite lịch sử.
 
 Mọi con số trong file này in ra từ **`amendment_stats.py`** (`python amendment_stats.py`).
 Amendment 01 tuyên bố các số "tái tạo được" nhưng **không commit script** — đó là vi phạm

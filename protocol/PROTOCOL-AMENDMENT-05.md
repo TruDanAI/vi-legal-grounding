@@ -5,7 +5,7 @@
 audit; no confirmatory generation had run.* Chưa một lượt sinh khẳng định nào chạy,
 chưa tiêu một xu API nào cho trial.
 
-**Sửa:** `d7f1d31` — commit đó xếp lỗi hậu tố Điều là "hạn chế nhỏ, không dựng lại".
+**Sửa:** `825dbf3` — commit đó xếp lỗi hậu tố Điều là "hạn chế nhỏ, không dựng lại".
 Xếp loại đó **sai**: đây là lỗi dữ liệu vàng, không phải hạn chế.
 
 Bản sửa đổi này tách **bốn** loại việc, không gộp thành một câu chuyện:
@@ -39,7 +39,7 @@ heading = "b chuyển đổi số hoạt động sở hữu trí tuệ"   ← ch
 |---|---|---|---|---|---|---|
 | số passage | 20 | 19 | 6 | 3 | 1 | **49** |
 
-**Vì sao lập luận "đã được chặn" ở `d7f1d31` không đứng vững:** lập luận đó dựa vào
+**Vì sao lập luận "đã được chặn" ở `825dbf3` không đứng vững:** lập luận đó dựa vào
 "0 đáp án vàng rơi vào khoá trùng, và scorer trả `AMBIGUOUS_KEY` fail-closed". Nhưng
 hậu tố **không nhất thiết tạo khoá trùng**: nếu văn bản có `Điều 11b` mà `Điều 11`
 gốc bị lọc (thân ngắn) thì khoá `(doc, 11)` là **duy nhất** — fail-closed không bao
@@ -119,7 +119,7 @@ Không dòng nào là tiêu đề Điều thật. **46 dòng xuất hiện** bù
 
 ### Kho
 
-| | gốc `d7f1d31` | sau A1 (hậu tố) | **sau A1+A2** |
+| | gốc `825dbf3` | sau A1 (hậu tố) | **sau A1+A2** |
 |---|---|---|---|
 | passage | 18 678 | 18 678 | **18 688** *(−36 mảnh câu, +46 Điều thật)* |
 | khoá `(số hiệu, Điều)` trùng | 316 | 301 | **280** |
@@ -310,7 +310,7 @@ python retrieval.py --split dev --configs word+weighted_a70 \
 Chỉ **một** cấu hình → `select_config` không thể kích hoạt (nó đòi đủ cả 8). Đây là
 phép kiểm nhất quán, **không** phải chọn lại.
 
-| chỉ số | đóng băng `d7f1d31` | sau A1 (hậu tố) | **sau A1+A2** |
+| chỉ số | đóng băng `825dbf3` | sau A1 (hậu tố) | **sau A1+A2** |
 |---|---|---|---|
 | R0 `R@1` | 0,7333 | 0,7333 | **0,7333** |
 | R0 `R@5` | 0,9833 | 0,9833 | **0,9833** |

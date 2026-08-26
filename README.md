@@ -409,23 +409,23 @@ bằng `git log --diff-filter=A`. Mọi dòng đều **trước trial của chí
 
 | Commit | Thời điểm | Nội dung |
 |---|---|---|
-| `459d96c` | 22/08 00:55 | đăng ký gốc — H1/H2/H3, luật nhiễu, trần chi |
-| `76e3581` | 23/08 13:50 | **sửa 1** — Arm C (LLM-judge) + H4 làm kết quả chính |
-| `3aab38e` | 23/08 14:00 | **sửa 2** — chỉ số FB (chặn nhầm): đo *cái giá* của cổng |
-| `79d47d7` | 23/08 14:08 | **sửa 3** — E1 (tách từ, $0) + E2 (thang model có điều kiện) |
-| `05f9e4b` | 23/08 14:20 | **sửa 4** — Tầng 2 + phát hiện về ranh giới phương pháp |
-| `4f33a30` | 24/08 08:28 | **sửa 5** — toàn vẹn kho; các tầng chốt ở 301/299/299 = 899 |
-| `2335b38` | 24/08 21:29 | **sửa 6** — lô thử token; hợp đồng judge của Arm C |
+| `f073ec0` | 22/08 00:55 | đăng ký gốc — H1/H2/H3, luật nhiễu, trần chi |
+| `0045fa8` | 23/08 13:50 | **sửa 1** — Arm C (LLM-judge) + H4 làm kết quả chính |
+| `57503e0` | 23/08 14:00 | **sửa 2** — chỉ số FB (chặn nhầm): đo *cái giá* của cổng |
+| `5d9e91f` | 23/08 14:08 | **sửa 3** — E1 (tách từ, $0) + E2 (thang model có điều kiện) |
+| `5ed262b` | 23/08 14:20 | **sửa 4** — Tầng 2 + phát hiện về ranh giới phương pháp |
+| `65fe572` | 24/08 08:28 | **sửa 5** — toàn vẹn kho; các tầng chốt ở 301/299/299 = 899 |
+| `5989bee` | 24/08 21:29 | **sửa 6** — lô thử token; hợp đồng judge của Arm C |
 
 ### P-D2 — prompt cho phép từ chối
 
 | Commit | Thời điểm | Nội dung |
 |---|---|---|
-| `6b28cb9` | 26/08 18:30 | đăng ký gốc — H-A1…H-A4, H-G2, `max(2×nhiễu, δ_min)` |
-| `8eb5f06` | 26/08 20:15 | **sửa 1** — đăng ký G2′ trước khi nó chạm bản ghi nào |
-| `4fd8057` | 26/08 20:18 | **sửa 2** — tự kiểm S1 trượt 453/674, sửa đặc tả G2′ |
-| `28fbaa0` | 26/08 20:24 | **sửa 3** — chuẩn hoá marker phải áp cho **cả hai** phía |
-| `d26f659` | 26/08 20:26 | **sửa 4** — `joined_full` phải tái tạo nguyên văn; **chốt: hết vá** |
+| `42ca9ad` | 26/08 18:30 | đăng ký gốc — H-A1…H-A4, H-G2, `max(2×nhiễu, δ_min)` |
+| `7d64c60` | 26/08 20:15 | **sửa 1** — đăng ký G2′ trước khi nó chạm bản ghi nào |
+| `f12a6cb` | 26/08 20:18 | **sửa 2** — tự kiểm S1 trượt 453/674, sửa đặc tả G2′ |
+| `b40ff1b` | 26/08 20:24 | **sửa 3** — chuẩn hoá marker phải áp cho **cả hai** phía |
+| `d9f39ce` | 26/08 20:26 | **sửa 4** — `joined_full` phải tái tạo nguyên văn; **chốt: hết vá** |
 
 Ba bản sửa 02–04 đều do tự kiểm **S1** kích hoạt, và cả ba đều xảy ra **trước khi**
 một con số giả thuyết nào được sinh ra — chương trình `return` ở S1. Xem

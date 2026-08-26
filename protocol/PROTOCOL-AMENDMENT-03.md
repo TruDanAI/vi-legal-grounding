@@ -1,7 +1,7 @@
 # P-D1 — Bản sửa đổi 03: chốt cỡ mẫu, ngân sách, contract scorer
 
 **Soạn:** 23/08/2026 · **Chưa trial nào chạy.** · **Commit TRƯỚC trial đầu tiên.**
-**Sửa:** `PROTOCOL-AMENDMENT-02.md` (`3aab38e`) mục 3, và `PROTOCOL.md §7`.
+**Sửa:** `PROTOCOL-AMENDMENT-02.md` (`57503e0`) mục 3, và `PROTOCOL.md §7`.
 
 Số in ra từ `python amendment_stats.py`.
 

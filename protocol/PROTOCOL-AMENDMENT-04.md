@@ -1,7 +1,7 @@
 # P-D1 — Bản sửa đổi 04: phụ thuộc cụm, tương phản chính, và bốn quyết định
 
 **Soạn:** 23/08/2026 · **Chưa trial nào chạy.** · **Commit TRƯỚC khi đóng băng 900 `qid`.**
-**Sửa:** `PROTOCOL-AMENDMENT-03.md` (`79d47d7`) mục 2 và 4.
+**Sửa:** `PROTOCOL-AMENDMENT-03.md` (`5d9e91f`) mục 2 và 4.
 
 Số in ra từ `python amendment_stats.py`.
 
