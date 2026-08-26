@@ -92,6 +92,28 @@ Quy tắc bắt buộc:
 
 Trả lời bằng tiếng Việt, ngắn gọn."""
 
+# --- P-D2 (PROTOCOL-D2.md muc 2): bien the DUY NHAT khac o Dieu 5 ---------
+# Dan xuat bang replace, KHONG chep tay: neu prompt goc doi mot ky tu, assert vo
+# ngay luc import, truoc khi tieu mot xu nao. Bien the nay khong sua prompt goc.
+_RULE5_FORCED = ("5. Nếu các trích đoạn được cung cấp không đủ căn cứ, "
+                 "vẫn phải chọn Điều gần đúng nhất và nói rõ trong `answer` là chưa đủ căn cứ.")
+_RULE5_ABSTAIN = ("5. Nếu các trích đoạn được cung cấp KHÔNG chứa văn bản luật mà câu hỏi hỏi tới, "
+                  "hoặc không đủ căn cứ để trả lời, hãy BỎ TRỐNG `primary_evidence` (đặt null) "
+                  "và nói rõ trong `answer` rằng ngữ cảnh không đủ căn cứ. "
+                  "KHÔNG được chọn một Điều gần đúng để lấp chỗ trống.")
+assert _RULE5_FORCED in SYSTEM_PROMPT, "Dieu 5 goc doi roi - P-D2 khong con la mot bien"
+SYSTEM_PROMPT_ABSTAIN = SYSTEM_PROMPT.replace(_RULE5_FORCED, _RULE5_ABSTAIN)
+assert SYSTEM_PROMPT_ABSTAIN != SYSTEM_PROMPT
+
+# Dieu 5 moi chi thuc hien duoc neu schema cho phep vang `primary_evidence`.
+RESPONSE_SCHEMA_ABSTAIN = json.loads(json.dumps(RESPONSE_SCHEMA))
+RESPONSE_SCHEMA_ABSTAIN["required"] = [k for k in RESPONSE_SCHEMA["required"]
+                                       if k != "primary_evidence"]
+
+PROMPTS = {"forced":  (SYSTEM_PROMPT,         RESPONSE_SCHEMA),
+           "abstain": (SYSTEM_PROMPT_ABSTAIN, RESPONSE_SCHEMA_ABSTAIN)}
+
+
 REPAIR_PROMPT = """Câu trả lời trước của bạn không qua được kiểm tra tự động:
 
 {reasons}
@@ -212,11 +234,12 @@ def call_model(client, model: str, contents: list, cfg) -> tuple[object, dict]:
     return None, {"latency_ms": 0.0, "transport_retries": MAX_TRANSPORT_RETRY, "error": last}
 
 
-def _config(types):
+def _config(types, prompt_mode="forced"):
+    system_prompt, schema = PROMPTS[prompt_mode]
     return types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT,
+        system_instruction=system_prompt,
         response_mime_type="application/json",
-        response_schema=RESPONSE_SCHEMA,
+        response_schema=schema,
         temperature=0.0,
     )
 
@@ -249,7 +272,8 @@ def _judge(record: dict, corpus_index: dict, gate_enabled: bool) -> dict:
     return record
 
 
-def generate_one(client, model, q, context, corpus_index, run_id, role="main"):
+def generate_one(client, model, q, context, corpus_index, run_id, role="main",
+                 prompt_mode="forced"):
     """Arm A: sinh MOT lan, khong cong, khong sua.
 
     `role` PHAI truyen dung: `scoring.score` loc H1 bang `generation_role == "main"`.
@@ -259,7 +283,8 @@ def generate_one(client, model, q, context, corpus_index, run_id, role="main"):
     from google.genai import types
 
     response, meta = call_model(
-        client, model, [user_turn(types, build_prompt(q["question"], context))], _config(types))
+        client, model, [user_turn(types, build_prompt(q["question"], context))],
+        _config(types, prompt_mode))
     record = {
         **{k: q[k] for k in ("qid", "gold_doc", "gold_article", "heading", "stratum")},
         "collision_count": q.get("collision_count", 1),
@@ -267,6 +292,7 @@ def generate_one(client, model, q, context, corpus_index, run_id, role="main"):
         "generation_role": role,
         "repair_attempt": 0,
         "gate_enabled": False,
+        "prompt_mode": prompt_mode,
         "output": None if response is None else (response.text or ""),
         "model": model,
         "retrieval_config": "word+weighted_a70",
@@ -387,6 +413,8 @@ def main() -> int:
                     help="chi chay 99 qid trong data/repeat_subset.json (luot lap 2 va 3)")
     ap.add_argument("--limit", type=int, default=None, help="chi de go loi")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--prompt", choices=("forced", "abstain"), default="forced",
+                    help="forced = prompt dong bang cua P-D1; abstain = bien the P-D2")
     ap.add_argument("--max-cost-usd", type=float, default=1.0,
                     help="tran chi cho lan chay nay - cuong che, khong phai loi hua")
     args = ap.parse_args()
@@ -422,8 +450,9 @@ def main() -> int:
     if args.limit:
         questions = questions[:args.limit]
 
-    print("split=%s arm=%s model=%s cau=%d kho=%d tran=$%.2f"
-          % (args.split, args.arm, model, len(questions), len(passages), args.max_cost_usd))
+    print("split=%s arm=%s prompt=%s model=%s cau=%d kho=%d tran=$%.2f"
+          % (args.split, args.arm, args.prompt, model, len(questions),
+             len(passages), args.max_cost_usd))
 
     # Ghi NGAY tung dong o che do APPEND. 1.097 luot goi khong duoc phu thuoc vao viec
     # tien trinh song sot tu dau den cuoi: sau khi mot dau ra da tra tien duoc ghi
@@ -478,7 +507,8 @@ def main() -> int:
             continue
         context = build_context(passages, ranked[q["qid"]][:TOP_K])
         if args.arm == "A":
-            rows = generate_one(client, model, q, context, corpus_index, run_id, args.role)
+            rows = generate_one(client, model, q, context, corpus_index, run_id,
+                                args.role, args.prompt)
             billed = rows
         else:
             rows = repair_one(client, model, base_row, q, context, corpus_index)
@@ -504,8 +534,9 @@ def main() -> int:
     summary = summarise(records, model, billed_rows)
     summary["split"], summary["arm"], summary["run_id"] = args.split, args.arm, args.run_id
     summary["retrieval_config"], summary["retrieval_mode"] = "word+weighted_a70", "R0"
+    summary["prompt_mode"] = args.prompt
     summary["system_prompt_sha256"] = __import__("hashlib").sha256(
-        SYSTEM_PROMPT.encode("utf-8")).hexdigest()
+        PROMPTS[args.prompt][0].encode("utf-8")).hexdigest()
     (args.out / "usage_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("\nda ghi %s/{records.jsonl,usage_summary.json}" % args.out)
