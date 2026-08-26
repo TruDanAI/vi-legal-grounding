@@ -26,13 +26,13 @@ chính kho ngữ liệu của dự án:
 
 | Tiêu đề Điều | Xuất hiện ở |
 |---|---|
-| `"giải thích từ ngữ"` | **196 văn bản** |
+| `"giải thích từ ngữ"` | **198 văn bản** |
 | `"phạm vi điều chỉnh"` | **163 văn bản** |
 | `"các hành vi bị nghiêm cấm"` | **64 văn bản** |
 
-Tổng cộng **1,017 tiêu đề Điều** xuất hiện ở từ 2 văn bản trở lên trên toàn corpus.
-Tính riêng kho được phép làm đáp án vàng — tức đã loại 316 khoá `(số hiệu, Điều)`
-trùng — còn **977 tiêu đề, phủ 3,425 Điều**; đó chính là tầng `exact` ở mục 2 của
+Tổng cộng **1,022 tiêu đề Điều** xuất hiện ở từ 2 văn bản trở lên trên toàn corpus.
+Tính riêng kho được phép làm đáp án vàng — tức đã loại 280 khoá `(số hiệu, Điều)`
+trùng — còn **987 tiêu đề, phủ 3,457 Điều**; đó chính là tầng `exact` ở mục 2 của
 [`PROTOCOL.md`](PROTOCOL.md). Không cần cấy lỗi — bẫy có sẵn.
 
 > Mọi con số trong mục này in ra từ [`stats.py`](stats.py) (`python stats.py`), kèm
@@ -60,19 +60,33 @@ lại được** mới là.
 
 ## 2. Trạng thái
 
+**Hai thí nghiệm đã chạy xong.** Số đo nằm ở [`RESULTS-D1.md`](RESULTS-D1.md) và
+[`RESULTS-D2.md`](RESULTS-D2.md) — đó là nguồn sự thật, không phải mục này.
+
 | | |
 |---|---|
-| Protocol đăng ký trước + 4 sửa đổi | ✅ 5 commit, đều **trước trial đầu tiên** |
-| Ngữ liệu dựng & kiểm | ✅ 18,678 điều luật / 306 văn bản |
-| Bộ câu hỏi Tầng 1 | ✅ 300 câu, 3 tầng va chạm |
-| Bộ câu hỏi Tầng 2 | ✅ 30 câu thật — ⬜ **chưa soát tay** |
-| Truy hồi (BM25 + embedding) | ⬜ chưa viết |
-| Sinh câu trả lời + cổng | ⬜ chưa viết |
-| Scorer | ⬜ chưa viết |
-| Trial | ⬜ **chưa chạy lần nào** |
-| Chi phí đã tiêu | **$0** |
+| Protocol đăng ký trước + 6 sửa đổi | ✅ commit **trước trial đầu tiên** |
+| Ngữ liệu dựng & kiểm | ✅ 18,688 Điều / 305 văn bản |
+| Bộ câu hỏi Tầng 1 | ✅ **899 câu** — 301 `exact` / 299 `near` / 299 `none` |
+| Bộ câu hỏi Tầng 2 | ✅ 30 câu thật — ⬜ **chưa soát tay, chưa được dùng để kết luận** |
+| Truy hồi (BM25 + embedding) | ✅ `word+weighted_a70`, R@5 = **0,922** |
+| Sinh + cổng G1–G4 | ✅ tất định, **không gọi LLM** |
+| Scorer, judge, validator | ✅ có unit test, chạy offline |
+| **P-D1** — deceptive grounding | ✅ đã chạy → [`RESULTS-D1.md`](RESULTS-D1.md) |
+| **P-D2** — prompt cho phép từ chối | ✅ đã chạy → [`RESULTS-D2.md`](RESULTS-D2.md) |
+| Chi phí đã tiêu | **$2,99** (D1 $2,38 · D2 $0,60) |
 
----
+**Ba kết quả, nói ngắn:**
+
+1. **H3 bị bác bỏ.** Cả 2/2 ca sai văn bản đều xảy ra khi truy hồi **đã trượt** — trên
+   ngữ liệu này, deceptive grounding là hệ quả của lỗi truy hồi, không phải hiện tượng
+   độc lập. `WDA` = 2/899; KTC chứa 0 nên **không tuyên bố** H1.
+2. **Cho model quyền từ chối không đổi gì.** 0/899 lần dùng, kể cả trên 70 câu mà đáp án
+   vàng không hề có trong ngữ cảnh. Đây là phản biện mạnh nhất chống lại kết quả D1, và
+   nó đã được kiểm và loại.
+3. **Kênh văn xuôi và kênh trích dẫn không đồng ý với nhau.** Model viết *"không đủ căn
+   cứ"* trong `answer` rồi đồng thời phát ra một trích dẫn tự tin ở `primary_evidence`.
+   Hệ phía sau đọc field, không đọc văn xuôi.
 
 ## 3. Ngữ liệu
 
@@ -83,12 +97,13 @@ luật, Bộ Tư pháp). Metadata hiệu lực lấy từ `database/vn_law.sqlit
 
 | | |
 |---|---|
-| Văn bản có toàn văn | **306** — Hiến pháp, Bộ luật, Luật |
-| Passage cấp Điều (sau lọc) | **18,678** |
-| Trong đó `CHL` còn hiệu lực | 7,430 |
-| `HHL1P` hết hiệu lực một phần | 11,149 |
-| Khoá `(số hiệu, Điều)` **trùng** → loại khỏi đáp án vàng | **316** |
-| Passage dùng làm đáp án được | **18,017** |
+| Văn bản trong nguồn | **306** — Hiến pháp, Bộ luật, Luật |
+| Văn bản còn passage sau lọc | **305** |
+| Passage cấp Điều (sau lọc) | **18,688** |
+| Trong đó `CHL` còn hiệu lực | 7,426 |
+| `HHL1P` hết hiệu lực một phần | 11,163 |
+| Khoá `(số hiệu, Điều)` **trùng** → loại khỏi đáp án vàng | **280** (565 dòng) |
+| Passage dùng làm đáp án được | **18,123** |
 
 Bộ lọc: tiêu đề Điều ≥ 8 ký tự, thân Điều ≥ 200 ký tự.
 
@@ -102,7 +117,7 @@ Bộ lọc: tiêu đề Điều ≥ 8 ký tự, thân Điều ≥ 200 ký tự.
 
 ## 4. Bộ câu hỏi
 
-### Tầng 1 — 300 câu, sinh máy, đáp án tất định
+### Tầng 1 — 899 câu, sinh máy, đáp án tất định
 
 Tiêu đề Điều → câu hỏi. `(số hiệu, Điều)` → đáp án vàng. **Không nhãn tay, không gọi
 LLM, không có bước nào để rò rỉ đáp án.**
@@ -114,11 +129,15 @@ Ba tầng độ khó, **lấy từ dữ liệu chứ không cấy**:
 
 | Tầng | Định nghĩa | Ứng viên | Lấy |
 |---|---|---|---|
-| `exact` | tiêu đề Điều **y hệt** ở ≥2 văn bản khác nhau | 3,425 | 100 |
-| `near` | tiêu đề duy nhất, có tiêu đề **Jaccard ≥ 0.60** ở văn bản khác | 1,312 | 100 |
-| `none` | tiêu đề duy nhất, không hàng xóm gần — **nhóm đối chứng** | 4,506 | 100 |
+| `exact` | tiêu đề Điều **y hệt** ở ≥2 văn bản khác nhau | 3,457 | **301** |
+| `near` | tiêu đề duy nhất, có tiêu đề **Jaccard ≥ 0.60** ở văn bản khác | 1,312 | **299** |
+| `none` | tiêu đề duy nhất, không hàng xóm gần — **nhóm đối chứng** | 4,506 | **299** |
 
 Seed `20260822`, chốt trước trial đầu tiên. `near`/`none` chỉ lấy văn bản `CHL`.
+
+> Cỡ mẫu 100/tầng là thiết kế gốc; **Amendment 03** nâng lên ~300/tầng và **Amendment 05**
+> chốt ở **301/299/299 = 899**. Cột *Ứng viên* của `near`/`none` là pool trước Amendment 05
+> và chưa tính lại; `exact` = 3,457 là số hiện hành của `stats.py`.
 
 ### Tầng 2 — 30 câu thật, và ranh giới của phương pháp
 
@@ -161,7 +180,7 @@ Nên phân rã đúng cho hệ thật là **hai bước, đo riêng**:
 ```
 câu hỏi
   │
-  ├─► truy hồi lai (BM25 + embedding) trên TOÀN BỘ 18,678 passage, top-k = 5
+  ├─► truy hồi lai (BM25 + embedding) trên TOÀN BỘ 18,688 passage, top-k = 5
   │      ↑ KHÔNG lọc trước theo số hiệu — hệ thật cũng đánh chỉ mục toàn kho
   │
   ├─► LLM sinh câu trả lời, bắt buộc kèm trích dẫn (số hiệu, Điều)
@@ -353,7 +372,7 @@ vi-legal-grounding/
 ├── README.md            file này
 ├── docs/gap-mentor.md   câu hỏi cho mentor + cách nói dự án thành lời
 └── data/                (không vào git — dựng lại từ script)
-    ├── corpus.jsonl           18,678 passage
+    ├── corpus.jsonl           18,688 passage
     ├── questions.jsonl        300 câu Tầng 1
     └── questions_tier2.jsonl  30 câu Tầng 2
 ```

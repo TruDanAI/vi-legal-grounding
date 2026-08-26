@@ -23,5 +23,7 @@ runs/*
 # duoc cap nhat tu chinh no. Giu lai de sau nay doi chieu duoc.
 !runs/token_pilot/
 !runs/main/
+# P-D2: hien vat cua Arm A' + bao cao G2/G2' (4MB)
+!runs/d2/
 .env
 docs/gap-mentor.md

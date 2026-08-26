@@ -1,0 +1,150 @@
+  subset lap: 99 qid (seed 20260824)
+split=main arm=A prompt=abstain model=gemini-2.5-flash-lite cau=99 kho=18688 tran=$3.00
+  chay tiep: 899 unit da hoan thanh tren dia -> bo qua
+  da tieu truoc do: $0.5154 (tinh vao tran)
+  [   1/99] exact-07_2017_QH14-54          run=2 CIT            deliver     4848ms in=2672 out=402
+  [   2/99] exact-07_2026_QH16-50          run=2 CIT            deliver     1523ms in=1381 out=340
+  [   3/99] exact-112_2025_QH15-36         run=2 CIT            deliver     1991ms in=1673 out=571
+  [   4/99] exact-11_2008_QH12-6           run=2 CIT            deliver     3132ms in=1586 out=557
+  [   5/99] exact-11_2017_QH14-45          run=2 CIT            deliver     4001ms in=2465 out=753
+  [   6/99] exact-124_2025_QH15-33         run=2 CIT            deliver     2188ms in=1498 out=376
+  [   7/99] exact-24_2018_QH14-2           run=2 CIT            deliver     5860ms in=4443 out=1455
+  [   8/99] exact-27_2018_QH14-2           run=2 CIT            deliver     1745ms in=2585 out=246
+  [   9/99] exact-30_2018_QH14-25          run=2 CIT            deliver     2109ms in=1493 out=423
+  [  10/99] exact-31_2018_QH14-84          run=2 CIT            deliver     1330ms in=1908 out=223
+  [  11/99] exact-33_2018_QH14-39          run=2 CIT            deliver     2195ms in=1490 out=420
+  [  12/99] exact-35_2024_QH15-60          run=2 CIT            deliver     2234ms in=2339 out=563
+  [  13/99] exact-43_2019_QH14-112         run=2 CIT            deliver     2902ms in=2809 out=645
+  [  14/99] exact-49_2019_QH14-33          run=2 CIT            deliver     1945ms in=2190 out=489
+  [  15/99] exact-49_2019_QH14-48          run=2 CIT            deliver     2365ms in=1913 out=505
+  [  16/99] exact-49_2019_QH14-49          run=2 CIT            deliver     3052ms in=1671 out=525
+  [  17/99] exact-57_2024_QH15-4           run=2 CIT            deliver     1722ms in=13252 out=204
+  [  18/99] exact-62_2014_QH13-76          run=2 CIT            deliver     2188ms in=2085 out=582
+  [  19/99] exact-62_2025_QH15-2           run=2 CIT            deliver     1172ms in=5838 out=141
+  [  20/99] exact-68_2025_QH15-35          run=2 CIT            deliver     2904ms in=1763 out=638
+  [  21/99] exact-68_2025_QH15-45          run=2 CIT            deliver     1806ms in=1730 out=464
+  [  22/99] exact-72_2025_QH15-14          run=2 CIT            deliver     2519ms in=3117 out=540
+  [  23/99] exact-73_2006_QH11-25          run=2 CIT            deliver     3349ms in=1635 out=645
+  [  24/99] exact-73_2021_QH14-50          run=2 CIT            deliver     1173ms in=1632 out=135
+  [  25/99] exact-73_2025_QH15-29          run=2 CIT            deliver     1830ms in=1666 out=429
+  [  26/99] exact-74_2025_QH15-6           run=2 CIT            deliver     2106ms in=1674 out=655
+  [  27/99] exact-76_2025_QH15-3           run=2 CIT            deliver    10283ms in=1641 out=493
+  [  28/99] exact-81_2015_QH13-73          run=2 CIT            deliver     1436ms in=1410 out=231
+  [  29/99] exact-84_2025_QH15-20          run=2 CIT            deliver     2257ms in=2410 out=528
+  [  30/99] exact-92_2025_QH15-27          run=2 CIT            deliver     1334ms in=1585 out=285
+  [  31/99] exact-93_2025_QH15-33          run=2 CIT            deliver     2428ms in=2116 out=471
+  [  32/99] exact-96_2015_QH13-42          run=2 CIT            deliver     1608ms in=1579 out=405
+  [  33/99] exact-99_2015_QH13-69          run=2 CIT            deliver     1950ms in=1766 out=477
+  [  34/99] near-02_2011_QH13-26           run=2 CIT            deliver     1438ms in=1620 out=329
+  [  35/99] near-07_2026_QH16-57           run=2 CIT            deliver     2326ms in=1664 out=442
+  [  36/99] near-112_2025_QH15-44          run=2 CIT            deliver     3231ms in=2326 out=469
+  [  37/99] near-11_2017_QH14-31           run=2 CIT            deliver     1753ms in=1840 out=374
+  [  38/99] near-121_2025_QH15-11          run=2 CIT            deliver     1684ms in=1521 out=456
+  [  39/99] near-13_2022_QH15-5            run=2 CIT            deliver     3432ms in=1702 out=705
+  [  40/99] near-146_2025_QH15-15          run=2 CIT            deliver     7772ms in=17395 out=1602
+  [  41/99] near-14_2022_QH15-64           run=2 CIT            deliver     1758ms in=1600 out=499
+  [  42/99] near-15_2023_QH15-31           run=2 CIT            deliver     2597ms in=3473 out=633
+  [  43/99] near-17_2023_QH15-113          run=2 CIT            deliver     2762ms in=1934 out=557
+  [  44/99] near-23_2018_QH14-6            run=2 CIT            deliver     1957ms in=1382 out=441
+  [  45/99] near-23_2018_QH14-66           run=2 CIT            deliver     1704ms in=2499 out=422
+  [  46/99] near-31_2024_QH15-115          run=2 CIT            deliver     2194ms in=2449 out=398
+  [  47/99] near-31_2024_QH15-73           run=2 CIT            deliver     3495ms in=3713 out=1114
+  [  48/99] near-35_2024_QH15-7            run=2 CIT            deliver     2850ms in=4423 out=389
+  [  49/99] near-36_2024_QH15-38           run=2 CIT            deliver     5232ms in=3610 out=1074
+  [  50/99] near-36_2024_QH15-68           run=2 CIT            deliver     2801ms in=2080 out=497
+  [  51/99] near-39_2009_QH12-11           run=2 CIT            deliver     1954ms in=1580 out=320
+  [  52/99] near-43_2019_QH14-69           run=2 CIT            deliver     1923ms in=1847 out=471
+  [  53/99] near-45_2024_QH15-90           run=2 CIT            deliver     4233ms in=2435 out=765
+  [  54/99] near-55_2024_QH15-5            run=2 CIT            deliver     2752ms in=1830 out=771
+  [  55/99] near-60_2024_QH15-26           run=2 CIT            deliver     2205ms in=1816 out=389
+  [  56/99] near-60_2024_QH15-33           run=2 CIT            deliver     2425ms in=2018 out=663
+  [  57/99] near-62_2014_QH13-7            run=2 CIT            deliver     3217ms in=2274 out=485
+  [  58/99] near-68_2025_QH15-32           run=2 CIT            deliver     2492ms in=1692 out=505
+  [  59/99] near-70_2020_QH14-3            run=2 CIT            deliver     3344ms in=1906 out=973
+  [  60/99] near-73_2006_QH11-42           run=2 CIT            deliver     1650ms in=1459 out=391
+  [  61/99] near-73_2025_QH15-6            run=2 CIT            deliver     3384ms in=1834 out=679
+  [  62/99] near-80_2025_QH15-19           run=2 CIT            deliver     2021ms in=2066 out=523
+  [  63/99] near-81_2015_QH13-7            run=2 CIT            deliver     2322ms in=1790 out=636
+  [  64/99] near-84_2025_QH15-31           run=2 CIT            deliver     2060ms in=2058 out=495
+  [  65/99] near-91_2025_QH15-6            run=2 CIT            deliver     1751ms in=1749 out=417
+  [  66/99] near-94_2025_QH15-70           run=2 WA             deliver     1304ms in=2047 out=203
+  [  67/99] none-04_2022_QH15-13           run=2 CIT            deliver     1884ms in=2476 out=477
+  [  68/99] none-04_2022_QH15-21           run=2 CIT            deliver     3885ms in=2334 out=932
+  [  69/99] none-07_2017_QH14-40           run=2 CIT            deliver     1406ms in=2446 out=355
+  [  70/99] none-07_2026_QH16-19           run=2 CIT            deliver     4728ms in=3180 out=993
+  [  71/99] none-08_2007_QH12-31           run=2 CIT            deliver     1318ms in=1426 out=260
+  [  72/99] none-104_2016_QH13-12          run=2 CIT            deliver     8007ms in=1312 out=190
+  [  73/99] none-10_2017_QH14-65           run=2 CIT            deliver     3686ms in=2025 out=897
+  [  74/99] none-11_2008_QH12-18           run=2 CIT            deliver     2572ms in=1966 out=569
+  [  75/99] none-11_2017_QH14-35           run=2 CIT            deliver     1868ms in=1916 out=340
+  [  76/99] none-13_2017_QH14-22           run=2 CIT            deliver     2081ms in=2558 out=502
+  [  77/99] none-143_2025_QH15-8           run=2 CIT            deliver     2590ms in=2016 out=583
+  [  78/99] none-14_2012_QH13-14           run=2 CIT            deliver     1546ms in=1609 out=380
+  [  79/99] none-17_2023_QH15-84           run=2 CIT            deliver     2790ms in=2302 out=579
+  [  80/99] none-19_2023_QH15-18           run=2 CIT            deliver     2185ms in=2025 out=462
+  [  81/99] none-19_2023_QH15-67           run=2 CIT            deliver     2053ms in=1678 out=412
+  [  82/99] none-31_2018_QH14-61           run=2 CIT            deliver     2462ms in=2111 out=403
+  [  83/99] none-32_2004_QH11-18           run=2 CIT            deliver     2746ms in=1437 out=527
+  [  84/99] none-32_2018_QH14-75           run=2 CIT            deliver     1843ms in=2093 out=533
+  [  85/99] none-33_2018_QH14-11           run=2 CIT            deliver     1667ms in=1361 out=447
+  [  86/99] none-33_2018_QH14-18           run=2 CIT            deliver     1508ms in=1493 out=400
+  [  87/99] none-33_2024_QH15-24           run=2 CIT            deliver     1419ms in=2110 out=310
+  [  88/99] none-35_2013_QH13-5            run=2 CIT            deliver     2249ms in=1638 out=504
+  [  89/99] none-47_2014_QH13-15           run=2 CIT            deliver     2044ms in=3233 out=391
+  [  90/99] none-49_2019_QH14-24           run=2 CIT            deliver     3522ms in=2686 out=799
+  [  91/99] none-60_2014_QH13-26           run=2 CIT            deliver     1486ms in=1354 out=323
+  [  92/99] none-60_2014_QH13-72           run=2 CIT            deliver     1962ms in=1694 out=502
+  [  93/99] none-63_2025_QH15-20           run=2 CIT            deliver     2588ms in=2566 out=412
+  [  94/99] none-68_2020_QH14-11           run=2 CIT            deliver     1474ms in=2454 out=285
+  [  95/99] none-73_2006_QH11-12           run=2 CIT            deliver     1847ms in=2324 out=362
+  [  96/99] none-78_2025_QH15-47           run=2 CIT            deliver     2337ms in=3185 out=707
+  [  97/99] none-84_2025_QH15-46           run=2 CIT            deliver     1884ms in=2404 out=397
+  [  98/99] none-87_2015_QH13-64           run=2 CIT            deliver     2447ms in=2324 out=584
+  [  99/99] none-92_2025_QH15-13           run=2 WA             deliver     2329ms in=1781 out=532
+
+da ghi runs\d2\arm_a_prime/{records.jsonl,usage_summary.json}
+{
+  "model": "gemini-2.5-flash-lite",
+  "pricing_usd_per_1m": {
+    "in": 0.1,
+    "out": 0.4
+  },
+  "pricing_source": "Vertex AI pricing, tra ngay 2026-08-24",
+  "calls": {
+    "total": 998,
+    "successful": 998,
+    "api_failures": 0,
+    "transport_retries": 1,
+    "questions": 899,
+    "repair_attempts": 0,
+    "structured_output_parse_failures": 9
+  },
+  "tokens": {
+    "input_median": 1988,
+    "input_p90": 3473,
+    "output_median": 473,
+    "output_p90": 872,
+    "thoughts_total": 8,
+    "cached_total": 57644,
+    "input_total": 2582235,
+    "output_total": 753119,
+    "total": 3335362
+  },
+  "latency_ms": {
+    "median": 2098.8,
+    "p90": 3980.5
+  },
+  "cost_usd": {
+    "observed_pilot": 0.559471,
+    "billed_calls": 998,
+    "per_call": 0.000561
+  },
+  "errors": [],
+  "split": "main",
+  "arm": "A",
+  "run_id": 2,
+  "retrieval_config": "word+weighted_a70",
+  "retrieval_mode": "R0",
+  "prompt_mode": "abstain",
+  "system_prompt_sha256": "62e1d96667398d738c2c54ef6d05532532e276ac6aa3fcbc27ce8bba0de38022"
+}

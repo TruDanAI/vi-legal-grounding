@@ -1,0 +1,11 @@
+# Chay lai P-D1 / P-D2. Ghim theo moi truong da dung ngay 26/08/2026.
+# Sinh cau tra loi + judge (Vertex AI):
+#   $env:GOOGLE_GENAI_USE_VERTEXAI = "True"
+#   $env:GOOGLE_CLOUD_PROJECT = "<project-id>"
+#   $env:GOOGLE_CLOUD_LOCATION = "us-central1"
+#   gcloud auth application-default login
+# Chi phan tich offline (scoring, rescore_g2_lenient, gate_g2_prime) thi chi can numpy.
+google-genai>=1.0
+numpy>=1.26
+tiktoken>=0.7
+sentence-transformers>=3.0   # chi can khi dung lai chi muc dense cua retrieval.py

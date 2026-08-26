@@ -1,0 +1,87 @@
+{
+  "protocol": "PROTOCOL-D2.md",
+  "n_main": 899,
+  "label_counts": {
+    "CIT": 824,
+    "WA": 62,
+    "PARSE_FAIL": 9,
+    "WDA": 1,
+    "OTHER_WD": 2,
+    "AMBIGUOUS_KEY": 1
+  },
+  "falsifiers": {
+    "F3_schema_broken": {
+      "parse_fail": 9,
+      "threshold": 9,
+      "fired": false
+    },
+    "F2_prompt_encourages_refusal": {
+      "refusal_rate": 0.0,
+      "threshold": 0.5,
+      "fired": false
+    }
+  },
+  "noise_floor": {
+    "per_run": {
+      "1": {
+        "n": 99,
+        "refusal": 0.0,
+        "cit": 0.9798
+      },
+      "2": {
+        "n": 99,
+        "refusal": 0.0,
+        "cit": 0.9798
+      },
+      "3": {
+        "n": 99,
+        "refusal": 0.0,
+        "cit": 0.9798
+      }
+    },
+    "refusal": 0.0,
+    "cit": 0.0
+  },
+  "H_A1": {
+    "refusal_rate_A_prime": 0.0,
+    "refusal_rate_A": 0.0,
+    "effect": 0.0,
+    "ci": [
+      0.0,
+      0.0
+    ],
+    "threshold": 0.05,
+    "supported": false
+  },
+  "H_A2": {
+    "n_missed": 70,
+    "n_hit": 829,
+    "refusal_when_retrieval_missed": 0.0,
+    "refusal_when_retrieval_hit": 0.0,
+    "effect": 0.0,
+    "contrast": {
+      "estimator": "primary_all_units",
+      "point": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "claimable": false,
+      "shared_documents": 47
+    },
+    "threshold": 0.2,
+    "supported": false
+  },
+  "H_A3": {
+    "cit_rate_A_prime": 0.9166,
+    "cit_rate_A": 0.9132,
+    "drop": -0.0033,
+    "threshold": 0.05,
+    "cost_warning_fired": false
+  },
+  "H_A4_descriptive_only": {
+    "WDA_A_prime": 1,
+    "WDA_A": 2,
+    "n": 899,
+    "claim_gate_n>=10": false,
+    "note": "PROTOCOL-D2 muc 4: duoi 10/899 chi duoc noi 'khong tang toi muc do duoc'."
+  }
+}

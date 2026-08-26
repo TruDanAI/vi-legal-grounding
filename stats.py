@@ -92,8 +92,9 @@ def main():
     assert n_gold <= n_all and i_gold <= i_all
     # Co mau lay tu build_corpus, khong nhap tay lan hai: Amendment 03 nang
     # 100 -> 300 moi tang, va mot hang so thu hai o day se lech ngay lap tuc.
-    from build_corpus import N_PER_STRATUM
-    assert len(questions) == N_PER_STRATUM * 3, (len(questions), N_PER_STRATUM)
+    # Amendment 05 chot cac tang o 301/299/299 = 899, khong con N_PER_STRATUM*3.
+    N_FROZEN = 899
+    assert len(questions) == N_FROZEN, (len(questions), N_FROZEN)
     print("\nself-check: OK")
 
 

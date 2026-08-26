@@ -1,0 +1,66 @@
+{
+  "protocol": "PROTOCOL-D2-AMENDMENT-01.md",
+  "self_checks": {
+    "S1_superset_of_strict": true,
+    "S2_segmentation_lossless": true
+  },
+  "population_strict_failures": 221,
+  "g2_prime_accepted": 148,
+  "accept_rate": 0.6697,
+  "threshold_registered": 0.7,
+  "H_G2_prime_supported": false,
+  "still_rejected": 73,
+  "units_per_quote": {
+    "2": 63,
+    "3": 39,
+    "4": 18,
+    "5": 9,
+    "6": 5,
+    "7": 7,
+    "8": 2,
+    "9": 3,
+    "16": 1,
+    "25": 1
+  },
+  "match_mode": {
+    "bare": 146,
+    "full": 2
+  },
+  "F1_prime_decoy": {
+    "trials": 2960,
+    "passed": 0,
+    "rate": 0.0,
+    "threshold": 0.001,
+    "fired": false
+  },
+  "F2_prime_mutation": {
+    "by_code": {
+      "SWAP": {
+        "tested": 148,
+        "accepted": 0,
+        "skipped": 0
+      },
+      "DROP": {
+        "tested": 148,
+        "accepted": 0,
+        "skipped": 0
+      },
+      "NUM": {
+        "tested": 44,
+        "accepted": 0,
+        "skipped": 104
+      },
+      "SYN": {
+        "tested": 136,
+        "accepted": 0,
+        "skipped": 12
+      }
+    },
+    "tested": 476,
+    "accepted": 0,
+    "rate": 0.0,
+    "threshold": 0.05,
+    "fired": false
+  },
+  "VERDICT": "G2' qua S1, S2, F1', F2'; H-G2' TRUOT nguong 70%"
+}

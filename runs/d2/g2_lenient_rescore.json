@@ -1,0 +1,51 @@
+{
+  "protocol": "PROTOCOL-D2.md muc 4 (H-G2) + muc 5 (F1)",
+  "self_checks": {
+    "A1_reproduces_published_strict": true,
+    "A2_alpha_only_sound": true
+  },
+  "comparator_primary_unchanged": "scoring.normalise_quote (strict)",
+  "comparator_secondary": "lenient: xoa so thu tu khoan/diem hai phia",
+  "primary_population": "attempt-0, generation_role=main, n=899",
+  "quote_not_in_passage_strict": 221,
+  "quote_not_in_passage_lenient": 39,
+  "flipped_to_pass": 182,
+  "reduction": 0.8235,
+  "threshold_registered": 0.5,
+  "H_G2_reduction_met": true,
+  "F1_unsafe_flips": 181,
+  "F1_fired": true,
+  "VERDICT": "F1 KICH HOAT -> bo so sanh noi BI BAC BO hoan toan, bat ke muc giam. Bo so sanh chat giu nguyen la duy nhat.",
+  "all_roles_reference_only": {
+    "n": 1097,
+    "strict": 279,
+    "lenient": 44,
+    "flipped": 235,
+    "unsafe": 234,
+    "reduction": 0.8423
+  },
+  "flip_qids_sample": [
+    "exact-01_2021_QH15-2",
+    "exact-04_2022_QH15-30",
+    "exact-04_2022_QH15-8",
+    "exact-07_2017_QH14-53",
+    "exact-07_2026_QH16-48",
+    "exact-10_2017_QH14-23",
+    "exact-112_2025_QH15-39",
+    "exact-124_2025_QH15-5",
+    "exact-13_2017_QH14-31",
+    "exact-13_2022_QH15-48"
+  ],
+  "unsafe_qids_sample": [
+    "exact-01_2021_QH15-2",
+    "exact-04_2022_QH15-30",
+    "exact-04_2022_QH15-8",
+    "exact-07_2017_QH14-53",
+    "exact-07_2026_QH16-48",
+    "exact-10_2017_QH14-23",
+    "exact-112_2025_QH15-39",
+    "exact-124_2025_QH15-5",
+    "exact-13_2017_QH14-31",
+    "exact-13_2022_QH15-48"
+  ]
+}
