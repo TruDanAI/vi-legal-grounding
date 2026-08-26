@@ -39,8 +39,14 @@ _ALNUM = re.compile(r"[^0-9%s]" % VI_LOWER)
 class Unit:
     index: int
     kind: str          # "head" | "khoan" | "diem"
-    marker: str        # "" cho head
+    marker: str        # chuan hoa, DUNG DE BAO CAO   ("4.")
+    marker_raw: str    # nguyen van, DUNG DE TAI TAO  ("4 .")
     text: str
+
+
+def _pre(t: str) -> str:
+    """AMENDMENT-03: va marker bi tach. Ap GIONG HET cho ca quote lan than Dieu."""
+    return _SPLIT_MARKER.sub(r"\1\2", t)
 
 
 def _alnum(s: str) -> str:
@@ -51,22 +57,30 @@ def segment_article(body: str) -> list[Unit]:
     """Tach than Dieu thanh don vi. unit[0] = tieu de + phan dan (neu co)."""
     body = _SPLIT_MARKER.sub(r"\1\2", body)
     marks = list(_UNIT_MARKER.finditer(body))
-    units: list[Unit] = [Unit(0, "head", "", body[:marks[0].start()] if marks else body)]
+    units: list[Unit] = [Unit(0, "head", "", "", body[:marks[0].start()] if marks else body)]
     for i, m in enumerate(marks):
         end = marks[i + 1].start() if i + 1 < len(marks) else len(body)
-        marker = re.sub(r"\s+", "", m.group(1))
+        raw = m.group(1)
+        marker = re.sub(r"\s+", "", raw)
         units.append(Unit(len(units), "diem" if marker[0].isalpha() else "khoan",
-                          marker, body[m.end():end]))
+                          marker, raw, body[m.end():end]))
     return units
 
 
-def join_units(units: list[Unit]) -> tuple[str, list[tuple[int, int, int]]]:
-    """Noi noi dung da chuan hoa, BO marker, GIU ban do (start, end, unit_index)."""
+def join_units(units: list[Unit], keep_markers: bool
+               ) -> tuple[str, list[tuple[int, int, int]]]:
+    """Noi noi dung da chuan hoa, GIU ban do (start, end, unit_index).
+
+    AMENDMENT-02: hai bien the tu CUNG mot danh sach don vi va CUNG mot ban do.
+    `keep_markers=True`  -> joined_full, tai tao than Dieu (model giu marker)
+    `keep_markers=False` -> joined_bare, bo marker        (model bo marker)
+    """
     parts: list[str] = []
     spans: list[tuple[int, int, int]] = []
     pos = 0
     for u in units:
-        t = normalise_quote(u.text)
+        raw = (u.marker_raw + " " + u.text) if (keep_markers and u.marker_raw) else u.text
+        t = normalise_quote(raw)
         if not t:
             continue
         if parts:
@@ -79,18 +93,21 @@ def join_units(units: list[Unit]) -> tuple[str, list[tuple[int, int, int]]]:
 
 def g2_prime(quote: str, body: str) -> dict:
     """Phan quyet G2'. Tra ve don vi da duoc trich - do la thu bo noi khong co."""
-    q = normalise_quote(quote)
+    q = normalise_quote(_pre(quote))
     if len(q) < MIN_QUOTE_CHARS:
         return {"ok": False, "reason": "quote_too_short", "units": [], "markers": []}
     units = segment_article(body)
-    joined, spans = join_units(units)
-    at = joined.find(q)
-    if at < 0:
-        return {"ok": False, "reason": "quote_not_in_article", "units": [], "markers": []}
-    lo, hi = at, at + len(q)
-    covered = [i for (s, e, i) in spans if s < hi and e > lo]
-    return {"ok": True, "reason": None, "units": covered,
-            "markers": [units[i].marker or "(tieu de)" for i in covered]}
+    for mode, keep in (("full", True), ("bare", False)):
+        joined, spans = join_units(units, keep)
+        at = joined.find(q)
+        if at < 0:
+            continue
+        lo, hi = at, at + len(q)
+        covered = [i for (s, e, i) in spans if s < hi and e > lo]
+        return {"ok": True, "reason": None, "match_mode": mode, "units": covered,
+                "markers": [units[i].marker or "(tieu de)" for i in covered]}
+    return {"ok": False, "reason": "quote_not_in_article", "match_mode": None,
+            "units": [], "markers": []}
 
 
 # ----------------------------------------------------------------- dot bien F2'
@@ -126,7 +143,7 @@ def main() -> int:
     s2_bad = []
     for p in corpus:
         units = segment_article(p["text"])
-        rebuilt = _alnum("".join(u.marker + u.text for u in units))
+        rebuilt = _alnum("".join(u.marker_raw + u.text for u in units))
         if rebuilt != _alnum(_SPLIT_MARKER.sub(r"\1\2", p["text"])):
             s2_bad.append((p["doc_num"], p["article"]))
     print("S2  phan doan mat mat tren %d doan : %d   ky vong 0" % (len(corpus), len(s2_bad)))
@@ -156,12 +173,13 @@ def main() -> int:
         return 3
 
     # ---- H-G2' -----------------------------------------------------------
-    accepted, unit_counts = [], Counter()
+    accepted, unit_counts, modes = [], Counter(), Counter()
     for qid, quote, body in targets:
         v = g2_prime(quote, body)
         if v["ok"]:
             accepted.append((qid, quote, body))
             unit_counts[len(v["units"])] += 1
+            modes[v["match_mode"]] += 1
     accept_rate = len(accepted) / len(targets) if targets else 0.0
 
     # ---- F1' doi chung am ------------------------------------------------
@@ -201,6 +219,7 @@ def main() -> int:
         "H_G2_prime_supported": accept_rate >= 0.70,
         "still_rejected": len(targets) - len(accepted),
         "units_per_quote": {str(k): v for k, v in sorted(unit_counts.items())},
+        "match_mode": dict(modes),
         "F1_prime_decoy": {"trials": decoy_trials, "passed": decoy_pass,
                            "rate": round(decoy_rate, 6), "threshold": 0.001, "fired": f1},
         "F2_prime_mutation": {

@@ -258,3 +258,67 @@ Null của P-D1 mạnh lên. Không con số nào của nó bị viết lại.
 - Không nói bộ so sánh nới đã được nhận (§8).
 - Không dùng ca nuôi ong như bằng chứng đăng ký trước (§7.3).
 - Không suy `WDA(A′) = 1` thành bất kỳ chiều nào — mẫu số quá nhỏ, đúng như đã đăng ký.
+
+---
+
+## 12. G2′ — cổng phân rã theo khoản: **an toàn, nhưng không đạt ngưỡng**
+
+Đăng ký ở `PROTOCOL-D2-AMENDMENT-01.md`, sửa đặc tả ở bản 02–04. $0,00, chạy trên bản
+ghi đã trả tiền. Dân số: 221 ca `quote_not_in_passage` (chặt, 899 `role=main`).
+
+### Tự kiểm — cả hai đạt
+
+| | kết quả |
+|---|---|
+| **S1** G2′ là tập cha thực sự của G2 chặt | **0/674** bị từ chối ✅ |
+| **S2** phân đoạn không mất mát, **toàn kho** | **0/18 688** ✅ |
+
+### H-G2′ — **BỊ BÁC BỎ**
+
+| | |
+|---|---|
+| G2′ chấp nhận | **148/221 = 66,97 %** |
+| ngưỡng đăng ký trước | **70 %** |
+| **phán quyết** | **trượt 3,0 điểm** |
+
+So sánh: bộ nới chấp nhận 182/221 (82,4 %). G2′ **chặt hơn** vì nó buộc đoạn khớp phải
+nằm trong bản tái tạo theo đơn vị, nên nó từ chối 34 ca mà bộ nới cho qua.
+
+Số khoản mỗi trích dẫn (thông tin bộ nới **không** có): 2 khoản — 63 ca · 3 — 39 · 4 — 18
+· 5 — 9 · 6+ — 19. Một trích dẫn phủ **25 đơn vị**. Nhánh khớp: `bare` 146, `full` 2.
+
+### Phản chứng — **sạch tuyệt đối, và đây mới là phần đáng giá**
+
+| | thử | chấp nhận | ngưỡng | |
+|---|---|---|---|---|
+| **F1′** đối chứng mồi (20 Điều ngẫu nhiên/quote) | **2 960** | **0** | ≤ 0,1 % | không nổ |
+| **F2′** kiểm đột biến | **476** | **0** | ≤ 5 % | không nổ |
+
+Phân rã F2′: `SWAP` 148/0 · `DROP` 148/0 · **`NUM` 44/0** · `SYN` 136/0.
+
+> **`NUM` 44 thử, 0 lọt** trả lời trực tiếp nỗi lo *"bỏ marker số thì có bỏ luôn số liệu
+> pháp lý không"*: **không**. Đổi một chữ số trong quote là bị từ chối, 44/44 lần.
+
+### Phát biểu được / không được
+
+> **Được:** G2′ **an toàn chứng minh được** — nó là tập cha của bộ chặt, phân đoạn không
+> mất chữ trên toàn kho, không lọt một Điều mồi nào trên 2 960 lượt, không lọt một đột
+> biến nào trên 476 lượt, và nó **nêu tên khoản được trích** — thứ bộ nới không làm được.
+>
+> **KHÔNG được:** rằng G2′ được nhận. **66,97 % < 70 %.** Ngưỡng chốt trước khi chạy và
+> áp nguyên văn. Bộ so sánh **chặt** ở lại làm bộ duy nhất.
+
+Đọc đúng: G2′ trượt vì **phủ chưa đủ**, không phải vì **không an toàn** — hai lý do khác
+hẳn nhau. Một bản sửa đổi sau này muốn nhận nó thì phải đăng ký trước một ngưỡng mới
+**kèm lý do vì sao 70 % là sai**, chứ không được hạ ngưỡng vì đã biết số là 67 %.
+
+### Khiếm khuyết công cụ phải khai
+
+Ba lần S1 trượt (453 → 2 → 1) dẫn tới bản sửa đổi 02, 03, 04. Sau đó phát hiện `_pre`
+**không thực thi đúng công thức đã đăng ký ở bản 03 §2**: patch qua heredoc bị shell ăn
+mất dấu `\`, khiến `re.sub` chèn hai **byte điều khiển** thay cho nhóm bắt. Đã sửa cho
+code khớp công thức đã commit — **không đổi công thức**.
+
+Hệ quả phải ghi: các con số S1 trung gian (2, 2, 1) **đo trên code không khớp đặc tả**.
+Chỉ lượt chạy cuối — S1 `0/674`, S2 `0/18 688` — là có hiệu lực. Ba chẩn đoán của bản
+02/03/04 vẫn đúng và vẫn cần: S1 chỉ về 0 khi có đủ cả ba.
