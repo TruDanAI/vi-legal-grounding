@@ -3,7 +3,7 @@
 **Soạn:** 26/08/2026 · **Trạng thái:** **CHƯA chạy lượt gọi API nào.**
 Tài liệu này được commit **trước** trial đầu tiên. Git chứng minh được thứ tự.
 
-**Đây KHÔNG phải bản sửa đổi của P-D1.** P-D1 đã đóng (`RESULTS-D1.md`). Mọi kết luận
+**Đây KHÔNG phải bản sửa đổi của P-D1.** P-D1 đã đóng (`../RESULTS-D1.md`). Mọi kết luận
 của nó — H1 không tuyên bố được, H3 **bị bác bỏ**, E2 không kích hoạt — **giữ nguyên,
 không được viết lại bởi bất cứ thứ gì ở đây.** P-D2 là thí nghiệm **mới**, dùng lại
 ngữ liệu và bộ câu hỏi đã đóng băng của P-D1, và trả lời một câu hỏi P-D1 **không thể**
@@ -13,7 +13,7 @@ trả lời vì thiết kế của chính nó.
 
 ## 0. Vì sao có thí nghiệm này
 
-`RESULTS-D1.md` mục 7.1 tự khai một giới hạn hiệu lực khái niệm:
+`../RESULTS-D1.md` mục 7.1 tự khai một giới hạn hiệu lực khái niệm:
 
 > Điều 5 của prompt hệ thống đóng băng: *"Nếu các trích đoạn được cung cấp không đủ căn
 > cứ, **vẫn phải chọn Điều gần đúng nhất** và nói rõ trong `answer` là chưa đủ căn cứ."*
@@ -81,7 +81,7 @@ Nên `NO_CITATION` là **nhãn từ chối**, đã tồn tại, đã test. P-D2 
 `scoring.py` ở tầng phân loại. Ghi rõ ở đây để sau này không ai tưởng nhãn này được
 thêm vào sau khi thấy kết quả.
 
-### Nền đối chứng, lấy từ `RESULTS-D1.md` mục 3 (đã công bố)
+### Nền đối chứng, lấy từ `../RESULTS-D1.md` mục 3 (đã công bố)
 
 | nhãn | Arm A, lô chính 899 |
 |---|---|
@@ -160,7 +160,7 @@ phát hiện mạnh hơn cả trường hợp ngược lại, và phải đượ
 ### H-A4 — `WDA` **CHỈ MÔ TẢ**, không được tuyên bố
 
 Nền `WDA(A) = 2/899 = 0,22 %`. Ở cỡ hiệu ứng này 899 câu **không đủ lực**, đúng như
-`RESULTS-D1.md` §7.2 đã ghi. Vì vậy:
+`../RESULTS-D1.md` §7.2 đã ghi. Vì vậy:
 
 > `WDA(A′)` được **báo cáo**, **không** được dùng để kết luận theo bất kỳ hướng nào.
 
@@ -175,7 +175,7 @@ tới mức đo được"*.
 
 ### H-G2 — trần thật của cổng: định dạng hay grounding? *($0, offline)*
 
-`RESULTS-D1.md` mục 4 công bố cơ chế: **`G2` hỏng 225 ca, trong đó 221 là
+`../RESULTS-D1.md` mục 4 công bố cơ chế: **`G2` hỏng 225 ca, trong đó 221 là
 `quote_not_in_passage`**, vì *"model ghép nhiều khoản rồi bỏ mất số thứ tự khoản
 (`2. `, `3. `), nên chuỗi không còn khớp nguyên văn thân Điều."*
 
@@ -194,7 +194,7 @@ normalise_quote_lenient(t) = normalise_quote(t) sau khi xoá số thứ tự kho
 
 **Ràng buộc bắt buộc — bộ so sánh chặt vẫn là CHÍNH.** Bộ nới là **phụ**, báo cáo cạnh
 nhau, **không thay thế**, và **không** được dùng để viết lại bất kỳ con số nào của
-`RESULTS-D1.md`. Đây là phân tích lại một bản ghi đã trả tiền, nên nó chỉ hợp lệ vì luật
+`../RESULTS-D1.md`. Đây là phân tích lại một bản ghi đã trả tiền, nên nó chỉ hợp lệ vì luật
 được viết ra ở đây **trước** khi chạy.
 
 ---
@@ -222,7 +222,7 @@ giết luận điểm của chính mình.
 - **Không chạy E2 (thang model).** P-D1 đã quyết định không chạy theo đúng mệnh đề dự
   phòng đăng ký trước. Quyết định đó không bị mở lại ở đây.
 - **Không đụng Tầng 2.** 30 câu vẫn chưa soát tay, vẫn không được dùng để kết luận.
-- **Không sửa `RESULTS-D1.md`.** P-D2 viết ra `RESULTS-D2.md` riêng.
+- **Không sửa `../RESULTS-D1.md`.** P-D2 viết ra `../RESULTS-D2.md` riêng.
 
 ---
 
@@ -252,7 +252,7 @@ Luật dừng:
 - `runs/d2/arm_a_prime/records.jsonl` + `usage_summary.json`
 - `runs/d2/score_arm_a_prime.json`
 - `runs/d2/g2_lenient_rescore.json` (offline, trên bản ghi P-D1)
-- `RESULTS-D2.md` — cùng luật trình bày với `RESULTS-D1.md`: số đo trước, giới hạn khai
+- `../RESULTS-D2.md` — cùng luật trình bày với `../RESULTS-D1.md`: số đo trước, giới hạn khai
   ngay, không tuyên bố cái không kích hoạt được ngưỡng.
 
 Mọi hiện vật qua `validate_run.py` trước khi bước sau được trả tiền.

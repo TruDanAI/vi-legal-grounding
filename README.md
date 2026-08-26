@@ -5,7 +5,7 @@
 > nó bằng một cổng kiểm **tất định, không gọi LLM**.
 
 Thí nghiệm được **đăng ký trước**. Giả thuyết, ngưỡng bác bỏ và cách sinh dữ liệu nằm
-trong [`PROTOCOL.md`](PROTOCOL.md), commit vào git **trước trial đầu tiên**.
+trong [`protocol/PROTOCOL.md`](protocol/PROTOCOL.md), commit vào git **trước trial đầu tiên**.
 
 ---
 
@@ -33,7 +33,7 @@ chính kho ngữ liệu của dự án:
 Tổng cộng **1,022 tiêu đề Điều** xuất hiện ở từ 2 văn bản trở lên trên toàn corpus.
 Tính riêng kho được phép làm đáp án vàng — tức đã loại 280 khoá `(số hiệu, Điều)`
 trùng — còn **987 tiêu đề, phủ 3,457 Điều**; đó chính là tầng `exact` ở mục 2 của
-[`PROTOCOL.md`](PROTOCOL.md). Không cần cấy lỗi — bẫy có sẵn.
+[`protocol/PROTOCOL.md`](protocol/PROTOCOL.md). Không cần cấy lỗi — bẫy có sẵn.
 
 > Mọi con số trong mục này in ra từ [`stats.py`](stats.py) (`python stats.py`), kèm
 > định nghĩa từng con số. Không trích số nào không có trong output của nó.
@@ -88,7 +88,35 @@ lại được** mới là.
    cứ"* trong `answer` rồi đồng thời phát ra một trích dẫn tự tin ở `primary_evidence`.
    Hệ phía sau đọc field, không đọc văn xuôi.
 
-## 3. Ngữ liệu
+## 3. Bản đồ repo
+
+| | |
+|---|---|
+| **`protocol/`** | Giả thuyết, ngưỡng, luật phân tích — **commit trước trial đầu tiên**. `PROTOCOL.md` (P-D1) + 6 sửa đổi · `PROTOCOL-D2.md` + 4 sửa đổi · `RETRIEVAL-CONTRACT.md` |
+| **`RESULTS-D1.md`** · **`RESULTS-D2.md`** | Số đo. **Đây là nguồn sự thật**, không phải README. |
+| dựng dữ liệu | `build_corpus.py` → `patch_article_ids.py` → `build_splits.py` → `build_tier2.py` → `build_repeat_subset.py` |
+| chạy thí nghiệm | `retrieval.py` → `generate.py` → `judge.py` |
+| chấm & kiểm toàn vẹn | `scoring.py` · `analyze_h4.py` · `analyse_d2.py` · `validate_run.py` |
+| cổng trích dẫn | `rescore_g2_lenient.py` (bộ nới) · `gate_g2_prime.py` (G2′, phân rã theo khoản) |
+| tiện ích | `stats.py` · `amendment_stats.py` · `resummarise.py` |
+| **`tests/`** | 177 test, chạy offline, **$0** — `python -m unittest discover -s tests -t .` |
+
+`data/` và `runs/main`, `runs/d2` là **hiện vật**, không phải mã nguồn. `data/` không vào
+git (38 MB) — dựng lại bằng `python build_corpus.py`.
+
+**Kiểm thứ tự commit của protocol** — git chứng minh, không phải lời khai:
+
+```bash
+git log --follow --format='%h %ad %s' --date=iso -- protocol/PROTOCOL.md
+git log --follow --format='%h %ad %s' --date=iso -- protocol/PROTOCOL-D2.md
+```
+
+`--follow` là bắt buộc: hai file này được dời vào `protocol/` ngày 27/08/2026, **sau khi
+cả hai thí nghiệm đã chạy xong**. Ngày commit gốc không đổi.
+
+---
+
+## 4. Ngữ liệu
 
 Nguồn: [`undertheseanlp/UTS_VLC`](https://huggingface.co/datasets/undertheseanlp/UTS_VLC),
 **giấy phép MIT**, ghim revision `decbf8d7c0e1f18bdf1d4dcb429ff0fc322d4231`,
@@ -115,7 +143,7 @@ Bộ lọc: tiêu đề Điều ≥ 8 ký tự, thân Điều ≥ 200 ký tự.
 
 ---
 
-## 4. Bộ câu hỏi
+## 5. Bộ câu hỏi
 
 ### Tầng 1 — 899 câu, sinh máy, đáp án tất định
 
@@ -175,7 +203,7 @@ Nên phân rã đúng cho hệ thật là **hai bước, đo riêng**:
 
 ---
 
-## 5. Hệ được đo
+## 6. Hệ được đo
 
 ```
 câu hỏi
@@ -213,7 +241,7 @@ chính đầu ra của Arm A**, không sinh lại — nên so sánh là trên c�
 
 ---
 
-## 6. Chỉ số
+## 7. Chỉ số
 
 | Ký hiệu | Nghĩa |
 |---|---|
@@ -229,7 +257,7 @@ chính đầu ra của Arm A**, không sinh lại — nên so sánh là trên c�
 
 ---
 
-## 7. Giả thuyết đăng ký trước
+## 8. Giả thuyết đăng ký trước
 
 | | Phát biểu | Bác bỏ nếu |
 |---|---|---|
@@ -261,7 +289,7 @@ số đẹp.
 
 ---
 
-## 8. Luật nhiễu — sửa đúng lỗ hổng của X6
+## 9. Luật nhiễu — sửa đúng lỗ hổng của X6
 
 Ở thí nghiệm X6 (dự án trước), ngưỡng đăng ký trước là **≥10 điểm**, rồi sàn nhiễu đo
 ra **10.7** — ngưỡng đó vô nghĩa ngay từ lúc viết ra. Lần này:
@@ -277,7 +305,7 @@ Nhiễu phải ghi vào `results-d1.md` **trước** khi phán quyết bất k�
 
 ---
 
-## 9. Ngân sách
+## 10. Ngân sách
 
 | | |
 |---|---|
@@ -291,7 +319,7 @@ Nhiễu phải ghi vào `results-d1.md` **trước** khi phán quyết bất k�
 
 ---
 
-## 10. Giới hạn đã biết — ghi trước, không phải bào chữa sau
+## 11. Giới hạn đã biết — ghi trước, không phải bào chữa sau
 
 1. **G4 không nằm trong giả thuyết nào.** Split `2026` là ảnh chụp *đang hiệu lực*:
    **không có văn bản `HHL` hết hiệu lực toàn bộ**, chỉ 8 họ văn bản có cả bản sống
@@ -314,7 +342,7 @@ Nhiễu phải ghi vào `results-d1.md` **trước** khi phán quyết bất k�
 
 ---
 
-## 11. Kế hoạch — thứ tự không được đảo
+## 12. Kế hoạch — thứ tự không được đảo
 
 | # | Việc | Ai làm | Trạng thái |
 |---|---|---|---|
@@ -341,7 +369,7 @@ hỏng toàn bộ giá trị của việc đăng ký trước.
 
 ---
 
-## 12. Lệnh
+## 13. Lệnh
 
 ```powershell
 E:\venvs\ai-code-auditor\Scripts\Activate.ps1
@@ -354,6 +382,16 @@ python build_tier2.py --review        # ⭐ in nguyên văn Điều vàng để 
 python build_tier2.py                 # → data/questions_tier2.jsonl
 ```
 
+Kiểm chứng **offline, $0**, không gọi API — chạy được ngay sau khi dựng `data/`:
+
+```powershell
+python -m unittest discover -s tests -t .   # 177 test
+python stats.py                             # số ngữ liệu, kết thúc bằng "self-check: OK"
+python rescore_g2_lenient.py                # H-G2: tự kiểm A1 phải tái lập đúng 221
+python gate_g2_prime.py                     # G2′: S1 0/674 · S2 0/18.688 · F1′ · F2′
+python analyse_d2.py                        # chấm lại Arm A′ theo luật đã đăng ký
+```
+
 Đổi model bằng **biến môi trường**, không sửa code:
 
 ```powershell
@@ -362,34 +400,40 @@ $env:AUDITOR_MODEL = "gemini-2.5-pro"    # ghi thẳng vào run_manifest.json
 
 ---
 
-## 13. Cấu trúc
+## 14. Lịch sử đăng ký trước
 
-```
-vi-legal-grounding/
-├── PROTOCOL.md          đăng ký trước — H1/H2/H3/H4, E1, E2, luật nhiễu, trần chi
-├── build_corpus.py      dựng kho + 300 câu Tầng 1, tất định theo seed, có --selfcheck
-├── build_tier2.py       30 câu Tầng 2 + --review để soát tay
-├── README.md            file này
-├── docs/gap-mentor.md   câu hỏi cho mentor + cách nói dự án thành lời
-└── data/                (không vào git — dựng lại từ script)
-    ├── corpus.jsonl           18,688 passage
-    ├── questions.jsonl        300 câu Tầng 1
-    └── questions_tier2.jsonl  30 câu Tầng 2
-```
+Bố cục file ở [mục 3](#3-bản-đồ-repo). Bảng dưới là **commit tạo ra từng văn bản**, lấy
+bằng `git log --diff-filter=A`. Mọi dòng đều **trước trial của chính thí nghiệm đó**.
 
-### Lịch sử commit — toàn bộ trước trial đầu tiên
+### P-D1
 
-| Commit | Nội dung |
-|---|---|
-| `459d96c` | đăng ký gốc — H1/H2/H3, luật nhiễu, trần $8 |
-| `7044be1` | **sửa 1** — Arm C (LLM-judge) + H4 làm kết quả chính |
-| `9f653a9` | **sửa 2** — chỉ số FB (chặn nhầm): đo *cái giá* của cổng |
-| `3a9b285` | **sửa 3** — E1 (tách từ, $0) + E2 (thang model có điều kiện) |
-| `2726334` | **sửa 4** — Tầng 2 + phát hiện về ranh giới phương pháp |
+| Commit | Thời điểm | Nội dung |
+|---|---|---|
+| `459d96c` | 22/08 00:55 | đăng ký gốc — H1/H2/H3, luật nhiễu, trần chi |
+| `76e3581` | 23/08 13:50 | **sửa 1** — Arm C (LLM-judge) + H4 làm kết quả chính |
+| `3aab38e` | 23/08 14:00 | **sửa 2** — chỉ số FB (chặn nhầm): đo *cái giá* của cổng |
+| `79d47d7` | 23/08 14:08 | **sửa 3** — E1 (tách từ, $0) + E2 (thang model có điều kiện) |
+| `05f9e4b` | 23/08 14:20 | **sửa 4** — Tầng 2 + phát hiện về ranh giới phương pháp |
+| `4f33a30` | 24/08 08:28 | **sửa 5** — toàn vẹn kho; các tầng chốt ở 301/299/299 = 899 |
+| `2335b38` | 24/08 21:29 | **sửa 6** — lô thử token; hợp đồng judge của Arm C |
+
+### P-D2 — prompt cho phép từ chối
+
+| Commit | Thời điểm | Nội dung |
+|---|---|---|
+| `6b28cb9` | 26/08 18:30 | đăng ký gốc — H-A1…H-A4, H-G2, `max(2×nhiễu, δ_min)` |
+| `8eb5f06` | 26/08 20:15 | **sửa 1** — đăng ký G2′ trước khi nó chạm bản ghi nào |
+| `4fd8057` | 26/08 20:18 | **sửa 2** — tự kiểm S1 trượt 453/674, sửa đặc tả G2′ |
+| `28fbaa0` | 26/08 20:24 | **sửa 3** — chuẩn hoá marker phải áp cho **cả hai** phía |
+| `d26f659` | 26/08 20:26 | **sửa 4** — `joined_full` phải tái tạo nguyên văn; **chốt: hết vá** |
+
+Ba bản sửa 02–04 đều do tự kiểm **S1** kích hoạt, và cả ba đều xảy ra **trước khi**
+một con số giả thuyết nào được sinh ra — chương trình `return` ở S1. Xem
+[`RESULTS-D2.md`](RESULTS-D2.md) §12.
 
 ---
 
-## 14. Vì sao dự án này tồn tại
+## 15. Vì sao dự án này tồn tại
 
 **Kế thừa kỷ luật đo** từ [`ai-code-auditor`](../ai-code-auditor) — đăng ký trước,
 sàn nhiễu, cổng tất định thay cho LLM chấm LLM. Cùng bộ khung, đổi miền:

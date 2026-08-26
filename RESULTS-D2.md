@@ -263,7 +263,7 @@ Null của P-D1 mạnh lên. Không con số nào của nó bị viết lại.
 
 ## 12. G2′ — cổng phân rã theo khoản: **an toàn, nhưng không đạt ngưỡng**
 
-Đăng ký ở `PROTOCOL-D2-AMENDMENT-01.md`, sửa đặc tả ở bản 02–04. $0,00, chạy trên bản
+Đăng ký ở `protocol/PROTOCOL-D2-AMENDMENT-01.md`, sửa đặc tả ở bản 02–04. $0,00, chạy trên bản
 ghi đã trả tiền. Dân số: 221 ca `quote_not_in_passage` (chặt, 899 `role=main`).
 
 ### Tự kiểm — cả hai đạt

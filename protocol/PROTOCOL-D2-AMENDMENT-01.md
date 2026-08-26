@@ -4,14 +4,14 @@
 Commit **trước** khi bộ so sánh mới chạm vào một bản ghi nào.
 
 Bản sửa đổi này **không** đổi giả thuyết nào của P-D2, không đổi Arm A′, không đổi con
-số nào của `RESULTS-D1.md` hay `RESULTS-D2.md`. Nó thêm **một bộ so sánh G2 thứ ba** và
+số nào của `../RESULTS-D1.md` hay `../RESULTS-D2.md`. Nó thêm **một bộ so sánh G2 thứ ba** và
 đăng ký luật phán quyết cho nó.
 
 ---
 
 ## 1. Vì sao cần G2′
 
-`RESULTS-D2.md` §8 để lại ba thứ chưa xong:
+`../RESULTS-D2.md` §8 để lại ba thứ chưa xong:
 
 1. Bộ so sánh **chặt** đúng nhưng quá nghiêm: 221/899 hỏng, mà **181** trong số đó là
    model ghép khoản rồi bỏ số thứ tự — nội dung vẫn nguyên văn.
@@ -39,7 +39,7 @@ unit[1..n] khoản   = ^\s*(\d{1,2})\s*[.)]\s+
 ```
 
 Marker bị tách bởi xuống dòng (`2\n.`) được vá trước khi tách — 342/18 688 đoạn (1,8 %)
-của kho có dạng này, đã đo ở `RESULTS-D2.md` §8.
+của kho có dạng này, đã đo ở `../RESULTS-D2.md` §8.
 
 **Bước 2 — nối lại có bản đồ.** `joined = " ".join(nội dung từng đơn vị)`, **bỏ marker**,
 **giữ bản đồ offset → chỉ số đơn vị**. Đây chính là chỗ khác bộ nới: bộ nới vứt bản đồ
@@ -56,7 +56,7 @@ tới. Vì `joined` là nối **liên tiếp theo thứ tự**, mọi đoạn kh
 
 ## 3. Tự kiểm — phải đạt TRƯỚC khi báo cáo số nào
 
-Bài học `RESULTS-D2.md` §8: assert A2 của lần trước gần như tautology và không bắt được
+Bài học `../RESULTS-D2.md` §8: assert A2 của lần trước gần như tautology và không bắt được
 phản chứng hỏng. Hai assert dưới đây được chọn để **có thể trượt**.
 
 | ID | Phát biểu | Nếu trượt |
@@ -80,7 +80,7 @@ hơn bộ nới ở hai chỗ (bắt buộc liên tiếp; không xoá marker kh�
 G2′ đạt xấp xỉ bộ nới thì nó **thay thế được** bộ nới mà không mất thông tin khoản.
 
 **Đại lượng báo cáo kèm, không có ngưỡng:** phân bố số khoản mỗi trích dẫn, và số phận
-của **38 ca kháng cả chặt lẫn nới** (`RESULTS-D2.md` §8).
+của **38 ca kháng cả chặt lẫn nới** (`../RESULTS-D2.md` §8).
 
 ---
 
@@ -126,7 +126,7 @@ liệu pháp lý không"* — một quote mà `20%` thành `10%` **phải** bị
 - **Không** thay bộ so sánh chặt làm bộ chính. Chặt vẫn là chính cho tới khi G2′ qua
   được cả S1, S2, F1′, F2′ — và kể cả khi qua, việc nhận nó làm cổng vận hành là một
   quyết định riêng, ghi bằng một bản sửa đổi khác.
-- **Không** viết lại con số nào của `RESULTS-D1.md` hay `RESULTS-D2.md`.
+- **Không** viết lại con số nào của `../RESULTS-D1.md` hay `../RESULTS-D2.md`.
 - **Không** gọi API. Toàn bộ chạy trên bản ghi đã trả tiền. **$0,00.**
 
 ---
@@ -135,5 +135,5 @@ liệu pháp lý không"* — một quote mà `20%` thành `10%` **phải** bị
 
 Ngưỡng 70 % / 0,1 % / 5 % được chốt ở đây, trước khi G2′ chạy lần đầu. Nếu một phản
 chứng kích hoạt, G2′ bị bác bỏ và **không** có phản chứng thay thế nào được nghĩ ra sau
-đó — đúng bài học `RESULTS-D2.md` §8, nơi một đối chứng hậu nghiệm đã cứu bộ nới về mặt
+đó — đúng bài học `../RESULTS-D2.md` §8, nơi một đối chứng hậu nghiệm đã cứu bộ nới về mặt
 kỹ thuật nhưng **không** đủ tư cách cho phép tuyên bố.

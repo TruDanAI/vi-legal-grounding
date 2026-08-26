@@ -20,12 +20,12 @@ Không có thứ nào bị sửa sau khi nhìn kết quả.
 | lô thử token | 20 · SHA256 `9d3662b0…` |
 | subset lặp | 99 (33/tầng) · seed 20260824 · SHA256 `f742cc12…` |
 
-Ba bộ **rời khoá** nhau. Chi tiết sửa toàn vẹn kho: `PROTOCOL-AMENDMENT-05.md`.
+Ba bộ **rời khoá** nhau. Chi tiết sửa toàn vẹn kho: `protocol/PROTOCOL-AMENDMENT-05.md`.
 
 ## 2. Truy hồi
 
 Cấu hình đóng băng `word+weighted_a70`, chế độ R0, `top_k=5`, chọn trên DEV theo
-`RETRIEVAL-CONTRACT.md` mục 4 **trước** khi thấy số của lô chính.
+`protocol/RETRIEVAL-CONTRACT.md` mục 4 **trước** khi thấy số của lô chính.
 
 | bộ | R@1 | R@5 | MRR |
 |---|---|---|---|

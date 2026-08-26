@@ -52,4 +52,4 @@ theo với G2′ đều bị cấm.** Số ra sao thì báo vậy.
 ## 4. Không đổi
 
 **H-G2′ ≥ 70 %** · **F1′ ≤ 0,1 %** · **F2′ ≤ 5 %** · **S1** · **S2** · bộ so sánh chặt
-vẫn là chính · không con số nào của `RESULTS-D1.md` / `RESULTS-D2.md` bị viết lại · **$0,00**.
+vẫn là chính · không con số nào của `../RESULTS-D1.md` / `../RESULTS-D2.md` bị viết lại · **$0,00**.

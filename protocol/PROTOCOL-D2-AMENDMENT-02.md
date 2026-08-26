@@ -32,7 +32,7 @@ S1 được đăng ký ở bản sửa đổi 01 §3 chính xác để bắt lo�
 trước ghi *"Nếu trượt → Dừng. Bộ phân đoạn sai."* — tức S1 phân loại đây là **khiếm
 khuyết thực thi**, không phải kết quả.
 
-Quan trọng, và là chỗ khác hẳn vụ F1 ở `RESULTS-D2.md` §8: **chưa có con số giả thuyết
+Quan trọng, và là chỗ khác hẳn vụ F1 ở `../RESULTS-D2.md` §8: **chưa có con số giả thuyết
 nào được nhìn thấy.** Chương trình dừng trước H-G2′. Không có kết quả nào để sửa đặc tả
 theo hướng có lợi.
 
@@ -62,8 +62,8 @@ Thử `joined_full` trước. Đơn vị được quy kết lấy từ bản đ�
 - **F1′** đối chứng mồi, ngưỡng **0,1 %** — nguyên văn.
 - **F2′** kiểm đột biến, bốn phép, ngưỡng **5 %** — nguyên văn.
 - **S1**, **S2** — nguyên văn. S1 phải đạt sau bản sửa này; nếu vẫn trượt thì dừng tiếp.
-- Bộ so sánh **chặt** vẫn là chính. Không con số nào của `RESULTS-D1.md` /
-  `RESULTS-D2.md` bị viết lại. Vẫn **$0,00**.
+- Bộ so sánh **chặt** vẫn là chính. Không con số nào của `../RESULTS-D1.md` /
+  `../RESULTS-D2.md` bị viết lại. Vẫn **$0,00**.
 
 ## 5. Ghi nhận
 

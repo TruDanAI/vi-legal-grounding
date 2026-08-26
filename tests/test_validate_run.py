@@ -16,7 +16,7 @@ from pathlib import Path
 
 from validate_run import validate_arm_a, validate_arm_b
 
-DATA = Path(__file__).with_name("data")
+DATA = Path(__file__).resolve().parents[1] / "data"
 SUBSET = json.loads((DATA / "repeat_subset.json").read_text(encoding="utf-8"))["qids"]
 MAIN_QIDS = [json.loads(l)["qid"]
              for l in (DATA / "questions.jsonl").read_text(encoding="utf-8").splitlines() if l]

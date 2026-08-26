@@ -44,7 +44,7 @@ Bản sửa đổi 03 §3 đã ghi: *"sau khi S1 và S2 đạt, mọi thay đổ
 cấm."* Bổ sung, chặt hơn:
 
 > **Đây là lần sửa cuối được phép.** Nếu S1 vẫn không về 0 sau bản sửa đổi này, G2′
-> **không được vá thêm**. Cách tiếp cận bị ghi là thất bại, `RESULTS-D2.md` báo cáo đúng
+> **không được vá thêm**. Cách tiếp cận bị ghi là thất bại, `../RESULTS-D2.md` báo cáo đúng
 > như vậy, và bộ so sánh chặt ở lại làm bộ duy nhất.
 
 Ghi ra để về sau soi được rằng số lần vá là hữu hạn và đã định trước, chứ không phải vá
@@ -53,4 +53,4 @@ Ghi ra để về sau soi được rằng số lần vá là hữu hạn và đ�
 ## 4. Không đổi
 
 **H-G2′ ≥ 70 %** · **F1′ ≤ 0,1 %** · **F2′ ≤ 5 %** · **S1** · **S2** · bộ chặt vẫn là
-chính · không con số nào của `RESULTS-D1.md` / `RESULTS-D2.md` bị viết lại · **$0,00**.
+chính · không con số nào của `../RESULTS-D1.md` / `../RESULTS-D2.md` bị viết lại · **$0,00**.
